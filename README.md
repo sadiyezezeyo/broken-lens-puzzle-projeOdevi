@@ -2,7 +2,7 @@
 
 > **Canlı Demo (Frontend):** [https://broken-lens-puzzle-proje-odevi.vercel.app/](https://broken-lens-puzzle-proje-odevi.vercel.app/)  
 > **Canlı API / Swagger:** [https://broken-lens-puzzle-projeodevi.onrender.com/swagger](https://broken-lens-puzzle-projeodevi.onrender.com/swagger)  
-> **Demo Video (60–90 sn):** `[YouTube Liste Dışı / Google Drive linki eklenecek]`
+> **Demo Video (60–90 sn):** [Google Drive Demo Videosu](https://drive.google.com/file/d/1BbjWcEOH9oPKBVl51kZ-LckzatiopanA/view?usp=sharing)
 
 ---
 
