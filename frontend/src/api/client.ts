@@ -1,0 +1,106 @@
+export const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
+
+export type CameraAbility = 1 | 2 | 3 | 4 | 5; // 1:BasicFocus, 2:Zoom, 3:Flash, 4:XRay, 5:Anamorphic
+
+export interface CameraPartDto {
+  id: number;
+  mapId: number;
+  name: string;
+  description: string;
+  targetX: number;
+  targetY: number;
+  targetZ: number;
+}
+
+export interface MapDto {
+  id: number;
+  orderIndex: number;
+  name: string;
+  description: string;
+  requiredAbility: CameraAbility;
+  unlockedAbility: CameraAbility;
+  cameraParts: CameraPartDto[];
+}
+
+export interface AuthResponse {
+  token: string;
+  email: string;
+  role: string;
+  expiresAtUtc: string;
+}
+
+export interface PlayerProgressDto {
+  mapId: number;
+  mapName: string;
+  orderIndex: number;
+  isCompleted: boolean;
+  score: number;
+  completionSeconds: number;
+  updatedAtUtc: string;
+}
+
+function getHeaders(): HeadersInit {
+  const token = localStorage.getItem('cp_token');
+  return {
+    'Content-Type': 'application/json',
+    ...(token ? { Authorization: `Bearer ${token}` } : {}),
+  };
+}
+
+export async function login(email: string, password: string): Promise<AuthResponse> {
+  const res = await fetch(`${API_BASE}/auth/login`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email, password }),
+  });
+  if (!res.ok) throw new Error('Giriş başarısız');
+  const data: AuthResponse = await res.json();
+  localStorage.setItem('cp_token', data.token);
+  localStorage.setItem('cp_role', data.role);
+  localStorage.setItem('cp_email', data.email);
+  return data;
+}
+
+export async function register(email: string, password: string): Promise<AuthResponse> {
+  const res = await fetch(`${API_BASE}/auth/register`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email, password }),
+  });
+  if (!res.ok) throw new Error('Kayıt başarısız');
+  const data: AuthResponse = await res.json();
+  localStorage.setItem('cp_token', data.token);
+  localStorage.setItem('cp_role', data.role);
+  localStorage.setItem('cp_email', data.email);
+  return data;
+}
+
+export async function fetchMaps(): Promise<MapDto[]> {
+  const res = await fetch(`${API_BASE}/maps`, { headers: getHeaders() });
+  if (!res.ok) throw new Error('Haritalar yüklenemedi');
+  return res.json();
+}
+
+export async function fetchMyProgress(): Promise<PlayerProgressDto[]> {
+  const res = await fetch(`${API_BASE}/progress`, { headers: getHeaders() });
+  if (!res.ok) return [];
+  return res.json();
+}
+
+export async function completeMap(mapId: number, completionSeconds: number, score: number) {
+  const res = await fetch(`${API_BASE}/progress/complete`, {
+    method: 'POST',
+    headers: getHeaders(),
+    body: JSON.stringify({ mapId, completionSeconds, score }),
+  });
+  if (!res.ok) throw new Error('İlerleme kaydedilemedi');
+  return res.json();
+}
+
+export async function logPhoto(mapId: number, nodeName: string, activeAbility: CameraAbility, isPartDetected: boolean) {
+  await fetch(`${API_BASE}/progress/photo-log`, {
+    method: 'POST',
+    headers: getHeaders(),
+    body: JSON.stringify({ mapId, nodeName, activeAbility, isPartDetected }),
+  }).catch(() => {});
+}
