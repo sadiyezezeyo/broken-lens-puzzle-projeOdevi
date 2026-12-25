@@ -1,0 +1,11 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/CameraPuzzle.API/CameraPuzzle.API.csproj" />
+    <Project Path="src/CameraPuzzle.Application/CameraPuzzle.Application.csproj" />
+    <Project Path="src/CameraPuzzle.Domain/CameraPuzzle.Domain.csproj" />
+    <Project Path="src/CameraPuzzle.Infrastructure/CameraPuzzle.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/CameraPuzzle.Tests/CameraPuzzle.Tests.csproj" />
+  </Folder>
+</Solution>

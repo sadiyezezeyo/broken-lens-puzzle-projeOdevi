@@ -1,0 +1,11 @@
+@CameraPuzzle.API_HostAddress = http://localhost:5251
+
+GET {{CameraPuzzle.API_HostAddress}}/openapi/v1.json
+Accept: application/json
+
+###
+
+GET {{CameraPuzzle.API_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###
