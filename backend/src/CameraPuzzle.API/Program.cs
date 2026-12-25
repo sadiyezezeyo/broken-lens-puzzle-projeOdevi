@@ -9,8 +9,29 @@ using Microsoft.IdentityModel.Tokens;
 
 var builder = WebApplication.CreateBuilder(args);
 
+var rawConnection = Environment.GetEnvironmentVariable("DATABASE_URL")
+    ?? builder.Configuration.GetConnectionString("DefaultConnection")
+    ?? "Data Source=camerapuzzle.db";
+
 builder.Services.AddDbContext<AppDbContext>(options =>
-    options.UseSqlite(builder.Configuration.GetConnectionString("DefaultConnection") ?? "Data Source=camerapuzzle.db"));
+{
+    if (rawConnection.StartsWith("postgres://", StringComparison.OrdinalIgnoreCase) ||
+        rawConnection.StartsWith("postgresql://", StringComparison.OrdinalIgnoreCase))
+    {
+        var uri = new Uri(rawConnection);
+        var userInfo = uri.UserInfo.Split(':', 2);
+        var npgsqlConn = $"Host={uri.Host};Port={(uri.Port > 0 ? uri.Port : 5432)};Database={uri.AbsolutePath.TrimStart('/')};Username={Uri.UnescapeDataString(userInfo[0])};Password={(userInfo.Length > 1 ? Uri.UnescapeDataString(userInfo[1]) : "")};SSL Mode=Require;Trust Server Certificate=true";
+        options.UseNpgsql(npgsqlConn);
+    }
+    else if (rawConnection.Contains("Host=", StringComparison.OrdinalIgnoreCase))
+    {
+        options.UseNpgsql(rawConnection);
+    }
+    else
+    {
+        options.UseSqlite(rawConnection);
+    }
+});
 
 builder.Services.AddIdentity<IdentityUser, IdentityRole>(options =>
 {
