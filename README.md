@@ -51,7 +51,20 @@ npm.cmd run dev -- --host
 ```
 
 ## Ekran Görüntüleri
-*(Masaüstü ve mobil ekran görüntüleri `assets/` klasörüne eklendikten sonra buraya bağlanacaktır.)*
+
+### Masaüstü Görünümleri
+| Giriş Ekranı | Çizgi Roman Hikâye |
+| :---: | :---: |
+| ![Masaüstü Giriş](assets/desktop-login.jpg) | ![Masaüstü Çizgi Roman](assets/desktop-comic-intro.jpg) |
+
+| 1. Harita (Orman & Irmak + Tamir Masası) | 3. Harita (Karanlık Şehir & Flaş) |
+| :---: | :---: |
+| ![Masaüstü Harita 1](assets/desktop-gameplay-1.jpg) | ![Masaüstü Harita 3](assets/desktop-gameplay-3.jpg) |
+
+### Mobil Görünümler
+| Giriş | Çizgi Roman | 3D Oyun İçi | Final |
+| :---: | :---: | :---: | :---: |
+| ![Mobil Giriş](assets/mobile-login.jpg) | ![Mobil Hikâye](assets/mobile-comic-intro.jpg) | ![Mobil Oyun](assets/mobile-gameplay.jpg) | ![Mobil Final](assets/mobile-finale.jpg) |
 
 ## Yapay Zeka Kullanım Beyanı
 Bu proje, **Antigravity IDE** üzerinde yapılandırılmış çoklu ajan (`AGENTS.md`, `.agents/agents/`, `.agents/skills/`, `.agents/rules/`) mimarisi kullanılarak geliştirilmiştir. Mimari tasarım, .NET Clean Architecture API katmanı, React Three Fiber 3D sahneleri, birim testler ve çizgi roman görselleri yapay zeka desteğiyle üretilmiş; hata ayıklama, port/CORS yapılandırması, mobil kaydırma düzeltmeleri ve kullanıcı deneyimi testleri tarafımdan doğrulanıp yönlendirilmiştir. Süreçteki kritik promptlar [PROMPTS.md](PROMPTS.md) dosyasında belgelenmiştir.
