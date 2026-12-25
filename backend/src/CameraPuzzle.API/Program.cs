@@ -1,4 +1,5 @@
 using System.Text;
+using CameraPuzzle.API.Middleware;
 using CameraPuzzle.Application.Interfaces;
 using CameraPuzzle.Infrastructure.Persistence;
 using CameraPuzzle.Infrastructure.Services;
@@ -81,6 +82,8 @@ builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 
 var app = builder.Build();
+
+app.UseMiddleware<GlobalExceptionMiddleware>();
 
 using (var scope = app.Services.CreateScope())
 {
