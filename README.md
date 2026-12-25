@@ -1,7 +1,7 @@
 # Broken Lens Puzzle — 3D Kamera Tamiri ve Bulmaca Oyunu
 
-> **Canlı Demo (Frontend):** `[Canlı Frontend URL eklenecek]`  
-> **Canlı API / Swagger:** `[Canlı API Swagger URL eklenecek]`  
+> **Canlı Demo (Frontend):** [https://broken-lens-puzzle-proje-odevi.vercel.app/](https://broken-lens-puzzle-proje-odevi.vercel.app/)  
+> **Canlı API / Swagger:** [https://broken-lens-puzzle-projeodevi.onrender.com/swagger](https://broken-lens-puzzle-projeodevi.onrender.com/swagger)  
 > **Demo Video (60–90 sn):** `[YouTube Liste Dışı / Google Drive linki eklenecek]`
 
 ---
