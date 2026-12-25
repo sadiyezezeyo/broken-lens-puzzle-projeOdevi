@@ -90,11 +90,11 @@ public static class SeedData
                 new()
                 {
                     OrderIndex = 5,
-                    Name = "5. Anamorfik Galeri",
-                    Description = "Dağınık 3D parçaları yalnızca doğru ışınlanma noktasından ve açıdan hizalayarak son parçayı tamamla.",
+                    Name = "5. Kozmik Gözlemevi",
+                    Description = "Pozlama (Zamanlama) özelliğini açarak yörüngede hareket eden son kamera parçasını kadrajın tam ortasındayken yakala.",
                     RequiredAbility = CameraAbilityType.Anamorphic,
                     UnlockedAbility = CameraAbilityType.Anamorphic,
-                    CameraParts = [new CameraPart { Name = "Ana Gövde Çekirdeği", Description = "Kamerayı tamamen onaran son parça.", TargetX = 0f, TargetY = 2.0f, TargetZ = -7f }]
+                    CameraParts = [new CameraPart { Name = "Ana Gövde Çekirdeği", Description = "Kamerayı tamamen onaran son parça.", TargetX = 0f, TargetY = 2.2f, TargetZ = -6.5f }]
                 }
             };
 

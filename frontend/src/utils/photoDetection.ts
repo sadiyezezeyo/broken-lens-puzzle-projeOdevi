@@ -11,7 +11,7 @@ export function checkPartInPhoto(
   occluders: THREE.Object3D[],
   options: {
     requiredAbilityMet: boolean;
-    anamorphicAligned?: boolean;
+    requireCenterTiming?: boolean;
   }
 ): DetectionResult {
   if (!targetObject) {
@@ -20,10 +20,6 @@ export function checkPartInPhoto(
 
   if (!options.requiredAbilityMet) {
     return { detected: false, reason: 'Bu harita için gerekli kamera özelliğini aktif etmelisin!' };
-  }
-
-  if (options.anamorphicAligned === false) {
-    return { detected: false, reason: 'Parçalar henüz perspektif olarak hizalanmadı. Doğru noktadan bak!' };
   }
 
   camera.updateMatrixWorld();
@@ -39,6 +35,16 @@ export function checkPartInPhoto(
 
   if (!frustum.containsPoint(targetPos)) {
     return { detected: false, reason: 'Kamera parçası kadrajın dışında.' };
+  }
+
+  if (options.requireCenterTiming) {
+    const ndc = targetPos.clone().project(camera);
+    if (Math.abs(ndc.x) > 0.35 || Math.abs(ndc.y) > 0.35) {
+      return {
+        detected: false,
+        reason: 'Hareketli parça henüz kadrajın merkezinde değil! Tam ortadayken pozla.',
+      };
+    }
   }
 
   const direction = targetPos.clone().sub(camera.position).normalize();

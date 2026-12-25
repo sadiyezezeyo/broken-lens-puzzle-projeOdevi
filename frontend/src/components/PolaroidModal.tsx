@@ -18,29 +18,31 @@ export function PolaroidModal({
   onClose,
 }: PolaroidModalProps) {
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm">
-      <div className="w-full max-w-sm rounded-xl bg-zinc-100 p-4 text-zinc-900 shadow-2xl">
-        <div className="relative aspect-square w-full overflow-hidden rounded border border-zinc-300 bg-zinc-900">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm">
+      <div className="w-full max-w-sm rounded-2xl border-4 border-black bg-amber-50 p-4 text-zinc-950 shadow-[6px_6px_0px_#000]">
+        <div className="relative aspect-square w-full overflow-hidden rounded-xl border-4 border-black bg-zinc-900">
           <img src={imageDataUrl} alt="Polaroid" className="h-full w-full object-cover" />
-          {detected && (
-            <div className="absolute inset-0 flex items-center justify-center bg-emerald-500/15 ring-4 ring-inset ring-emerald-400">
-              <span className="rounded-full bg-emerald-600 px-3 py-1 text-xs font-bold text-white shadow">
-                {partName} TESPİT EDİLDİ
-              </span>
-            </div>
-          )}
+          <div
+            className={`absolute right-2 top-2 rotate-3 rounded border-2 border-black px-2.5 py-0.5 text-xs font-black tracking-wider shadow-[2px_2px_0px_#000] ${
+              detected ? 'bg-emerald-400 text-zinc-950' : 'bg-rose-500 text-white'
+            }`}
+          >
+            {detected ? `YAKALANDI! ${partName}` : 'KAÇIRDIN!'}
+          </div>
         </div>
 
         <div className="mt-4 space-y-3">
-          <p className={`text-sm font-medium ${detected ? 'text-emerald-700' : 'text-rose-600'}`}>
-            {reason}
-          </p>
+          <div className="rounded-xl border-2 border-black bg-white p-2.5">
+            <p className={`text-sm font-bold ${detected ? 'text-emerald-700' : 'text-rose-600'}`}>
+              {reason}
+            </p>
+          </div>
 
           <div className="flex gap-2">
             {detected ? (
               <button
                 onClick={onCollect}
-                className="flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-lg bg-emerald-600 px-4 py-2 font-semibold text-white transition hover:bg-emerald-700 active:scale-95"
+                className="flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-xl border-3 border-black bg-emerald-400 px-4 py-2 font-black text-zinc-950 shadow-[3px_3px_0px_#000] transition hover:bg-emerald-300 active:translate-x-[1px] active:translate-y-[1px]"
               >
                 <CheckCircle2 className="h-5 w-5" />
                 Parçayı Topla
@@ -48,7 +50,7 @@ export function PolaroidModal({
             ) : (
               <button
                 onClick={onClose}
-                className="flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-lg bg-zinc-800 px-4 py-2 font-semibold text-white transition hover:bg-zinc-700"
+                className="flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-xl border-3 border-black bg-amber-400 px-4 py-2 font-black text-zinc-950 shadow-[3px_3px_0px_#000] transition hover:bg-amber-300"
               >
                 <RefreshCw className="h-4 w-4" />
                 Tekrar Dene
@@ -57,7 +59,7 @@ export function PolaroidModal({
             <button
               onClick={onClose}
               aria-label="Kapat"
-              className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg border border-zinc-300 text-zinc-600 hover:bg-zinc-200"
+              className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border-3 border-black bg-white text-zinc-950 shadow-[3px_3px_0px_#000] hover:bg-zinc-200"
             >
               <X className="h-5 w-5" />
             </button>

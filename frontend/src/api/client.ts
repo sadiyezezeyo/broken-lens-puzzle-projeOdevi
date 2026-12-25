@@ -1,4 +1,4 @@
-export const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
+export const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:5251/api';
 
 export type CameraAbility = 1 | 2 | 3 | 4 | 5; // 1:BasicFocus, 2:Zoom, 3:Flash, 4:XRay, 5:Anamorphic
 
@@ -103,4 +103,12 @@ export async function logPhoto(mapId: number, nodeName: string, activeAbility: C
     headers: getHeaders(),
     body: JSON.stringify({ mapId, nodeName, activeAbility, isPartDetected }),
   }).catch(() => {});
+}
+
+export async function resetProgress(): Promise<void> {
+  const res = await fetch(`${API_BASE}/progress/reset`, {
+    method: 'POST',
+    headers: getHeaders(),
+  });
+  if (!res.ok) throw new Error('İlerleme sıfırlanamadı');
 }

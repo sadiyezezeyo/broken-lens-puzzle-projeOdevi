@@ -55,4 +55,15 @@ public class ProgressController : ControllerBase
     {
         return Ok(await _progressService.GetLeaderboardAsync(ct));
     }
+
+    [HttpPost("reset")]
+    [Authorize]
+    public async Task<IActionResult> ResetProgress(CancellationToken ct)
+    {
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (string.IsNullOrEmpty(userId)) return Unauthorized();
+
+        await _progressService.ResetProgressAsync(userId, ct);
+        return Ok(new { reset = true });
+    }
 }

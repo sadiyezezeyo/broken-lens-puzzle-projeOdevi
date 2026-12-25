@@ -116,4 +116,19 @@ public class ProgressService : IProgressService
             g.TotalScore,
             Math.Round(g.TotalSeconds, 2))).ToList();
     }
+
+    public async Task ResetProgressAsync(string userId, CancellationToken ct = default)
+    {
+        var progresses = await _context.PlayerProgresses
+            .Where(p => p.UserId == userId)
+            .ToListAsync(ct);
+
+        var logs = await _context.PhotoLogs
+            .Where(l => l.UserId == userId)
+            .ToListAsync(ct);
+
+        _context.PlayerProgresses.RemoveRange(progresses);
+        _context.PhotoLogs.RemoveRange(logs);
+        await _context.SaveChangesAsync(ct);
+    }
 }
