@@ -8,17 +8,15 @@ import {
   Play,
   RotateCcw,
   Settings,
-  Trophy,
   User,
 } from 'lucide-react';
-import type { CollectibleItemDto, LeaderboardEntryDto, MapDto, PlayerProgressDto } from '../api/client';
+import type { CollectibleItemDto, MapDto, PlayerProgressDto } from '../api/client';
 
 interface WorldMapScreenProps {
   userEmail: string;
   maps: MapDto[];
   progress: PlayerProgressDto[];
   collectibles: CollectibleItemDto[];
-  leaderboard: LeaderboardEntryDto[];
   onStartMap: (map: MapDto) => void;
   onNewGame: () => void;
   onContinue: () => void;
@@ -45,7 +43,6 @@ export function WorldMapScreen({
   maps,
   progress,
   collectibles,
-  leaderboard,
   onStartMap,
   onNewGame,
   onContinue,
@@ -66,7 +63,6 @@ export function WorldMapScreen({
   const [selectedMap, setSelectedMap] = useState<MapDto | null>(
     () => maps.find((m) => m.orderIndex === maxUnlockedOrder) ?? maps[0] ?? null,
   );
-  const [showLeaderboard, setShowLeaderboard] = useState(false);
 
   const activeMap = selectedMap ?? maps[0] ?? null;
   const activeUnlocked = activeMap ? activeMap.orderIndex <= maxUnlockedOrder : false;
@@ -111,12 +107,6 @@ export function WorldMapScreen({
               <Backpack className="h-3.5 w-3.5" /> Çanta ({foundCollectibles}/{collectibles.length})
             </button>
             <button
-              onClick={() => setShowLeaderboard((v) => !v)}
-              className="flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/10 px-3 py-2 text-xs font-semibold hover:bg-white/15"
-            >
-              <Trophy className="h-3.5 w-3.5 text-yellow-300" /> Sıralama
-            </button>
-            <button
               onClick={onOpenSettings}
               className="rounded-xl border border-white/15 bg-white/10 p-2 hover:bg-white/15"
               title="Ayarlar"
@@ -132,34 +122,6 @@ export function WorldMapScreen({
             </button>
           </div>
         </header>
-
-        {/* Leaderboard Drawer */}
-        {showLeaderboard && (
-          <div className="rounded-3xl border border-white/15 bg-slate-900/80 p-4 backdrop-blur-md">
-            <h2 className="mb-2.5 flex items-center gap-2 text-sm font-bold text-yellow-300">
-              <Trophy className="h-4 w-4" /> Liderlik Tablosu
-            </h2>
-            {leaderboard.length === 0 ? (
-              <p className="text-xs text-slate-400">Henüz tamamlanmış skor yok.</p>
-            ) : (
-              <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
-                {leaderboard.slice(0, 6).map((entry, idx) => (
-                  <div
-                    key={entry.userEmail}
-                    className="flex items-center justify-between rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-xs"
-                  >
-                    <span className="truncate font-semibold">
-                      #{idx + 1} {entry.userEmail}
-                    </span>
-                    <span className="shrink-0 font-bold text-amber-300">
-                      {entry.totalScore}p ({entry.completedMaps} blm)
-                    </span>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-        )}
 
         {/* World Map Path + Selected Detail */}
         <div className="grid gap-5 lg:grid-cols-3">

@@ -3,6 +3,7 @@ import { useFrame } from '@react-three/fiber';
 import { Stars } from '@react-three/drei';
 import * as THREE from 'three';
 import { getSurfaceTexture } from '../utils/proceduralTextures';
+import { VillageAndNpcs } from './VillageAndNpcs';
 
 interface MapEnvironmentProps {
   orderIndex: number;
@@ -818,6 +819,8 @@ export function MapEnvironment({ orderIndex, isDarkMap, flashActive, xrayActive 
         mountainColor={mountainColors[orderIndex] ?? '#334155'}
         showPath={orderIndex !== 7 && orderIndex !== 10}
       />
+
+      <VillageAndNpcs orderIndex={orderIndex} />
 
       {orderIndex === 1 && <Map1CrystalCavern />}
       {orderIndex === 2 && <Map2MushroomSwamp />}

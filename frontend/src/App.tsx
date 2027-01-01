@@ -14,7 +14,6 @@ import {
   collectItem,
   completeMap,
   fetchCollectibles,
-  fetchLeaderboard,
   fetchMaps,
   fetchMyProgress,
   login,
@@ -23,7 +22,6 @@ import {
   resetProgress,
   type CameraAbility,
   type CollectibleItemDto,
-  type LeaderboardEntryDto,
   type MapDto,
   type PlayerProgressDto,
 } from './api/client';
@@ -55,7 +53,6 @@ export default function App() {
   const [maps, setMaps] = useState<MapDto[]>([]);
   const [progress, setProgress] = useState<PlayerProgressDto[]>([]);
   const [collectibles, setCollectibles] = useState<CollectibleItemDto[]>([]);
-  const [leaderboard, setLeaderboard] = useState<LeaderboardEntryDto[]>([]);
 
   const [menuView, setMenuView] = useState<'home' | 'worldmap'>('home');
   const [selectedMap, setSelectedMap] = useState<MapDto | null>(null);
@@ -109,16 +106,14 @@ export default function App() {
   const loadData = useCallback(async () => {
     if (!token) return;
     try {
-      const [m, p, c, lb] = await Promise.all([
+      const [m, p, c] = await Promise.all([
         fetchMaps(),
         fetchMyProgress(),
         fetchCollectibles(),
-        fetchLeaderboard(),
       ]);
       setMaps(m);
       setProgress(p);
       setCollectibles(c);
-      setLeaderboard(lb);
     } catch {
       // keep state
     }
@@ -429,7 +424,6 @@ export default function App() {
               maps={maps}
               progress={progress}
               collectibles={collectibles}
-              leaderboard={leaderboard}
               onStartMap={startMap}
               onNewGame={handleNewGame}
               onContinue={handleContinue}
