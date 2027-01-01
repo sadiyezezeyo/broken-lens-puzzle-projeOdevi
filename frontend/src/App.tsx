@@ -207,15 +207,21 @@ export default function App() {
 
   const handleToggleLandscape = async () => {
     try {
-      if (!document.fullscreenElement) {
+      const orientation = screen.orientation as unknown as {
+        lock?: (mode: string) => Promise<void>;
+        unlock?: () => void;
+      };
+      if (document.fullscreenElement) {
+        orientation?.unlock?.();
+        await document.exitFullscreen();
+      } else {
         await document.documentElement.requestFullscreen();
-      }
-      const orientation = screen.orientation as unknown as { lock?: (mode: string) => Promise<void> };
-      if (orientation?.lock) {
-        await orientation.lock('landscape');
+        if (orientation?.lock) {
+          await orientation.lock('landscape');
+        }
       }
     } catch {
-      alert('Tam ekran açıldı. Tarayıcın otomatik döndürmüyorsa telefonunu yan çevirebilirsin.');
+      alert('Tam ekran değiştirildi. Tarayıcın otomatik döndürmüyorsa telefonunu yan çevirebilirsin.');
     }
   };
 
