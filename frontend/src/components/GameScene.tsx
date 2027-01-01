@@ -9,7 +9,7 @@ import { CameraPartModel } from './CameraPartModels';
 import { RepairTable } from './RepairTable';
 import { HeldPolaroidCamera } from './HeldPolaroidCamera';
 import { CollectibleModel } from './CollectibleModel';
-import { playFootstepSound, playShutterSound, playTeleportSound, updateWaterAmbience } from '../utils/soundEffects';
+import { playFootstepSound, playShutterSound, updateWaterAmbience } from '../utils/soundEffects';
 
 export interface TeleportNode {
   name: string;
@@ -18,63 +18,7 @@ export interface TeleportNode {
 
 const DEFAULT_NODES: TeleportNode[] = [
   { name: 'Başlangıç Noktası', position: [0, 1.6, 5] },
-  { name: 'Sağ Patika', position: [4.2, 1.6, 2] },
-  { name: 'Sol Patika', position: [-4.2, 1.6, 1.5] },
 ];
-
-function GlowingTeleportNode({
-  node,
-  isCurrent,
-  onSelect,
-}: {
-  node: TeleportNode;
-  isCurrent: boolean;
-  onSelect: () => void;
-}) {
-  const ringRef = useRef<THREE.Mesh>(null);
-  const beamRef = useRef<THREE.Mesh>(null);
-
-  useFrame(({ clock }) => {
-    const t = clock.getElapsedTime();
-    const pulse = 1 + Math.sin(t * 3.0) * 0.12;
-    if (ringRef.current) ringRef.current.scale.set(pulse, pulse, 1);
-    if (beamRef.current) beamRef.current.rotation.y = t * 0.7;
-  });
-
-  const color = isCurrent ? '#34d399' : '#38bdf8';
-
-  return (
-    <group
-      position={[node.position[0], 0.06, node.position[2]]}
-      onClick={(e) => {
-        e.stopPropagation();
-        if (!isCurrent) {
-          playTeleportSound();
-          onSelect();
-        }
-      }}
-    >
-      <mesh ref={ringRef} rotation={[-Math.PI / 2, 0, 0]}>
-        <ringGeometry args={[0.45, 0.65, 24]} />
-        <meshStandardMaterial color={color} emissive={color} emissiveIntensity={1.1} side={THREE.DoubleSide} />
-      </mesh>
-      {!isCurrent && (
-        <mesh ref={beamRef} position={[0, 0.65, 0]}>
-          <cylinderGeometry args={[0.35, 0.48, 1.3, 14, 1, true]} />
-          <meshStandardMaterial
-            color={color}
-            emissive={color}
-            emissiveIntensity={0.6}
-            transparent
-            opacity={0.22}
-            side={THREE.DoubleSide}
-            depthWrite={false}
-          />
-        </mesh>
-      )}
-    </group>
-  );
-}
 
 interface SceneContentProps {
   map: MapDto;
@@ -97,7 +41,6 @@ function SceneContent({
   activeAbility,
   unlockedAbilities,
   currentNodeIndex,
-  onNodeChange,
   onToggleAbility,
   captureTrigger,
   onPhotoCaptured,
@@ -308,16 +251,6 @@ function SceneContent({
           color="#fffbeb"
         />
       )}
-
-      {/* Teleport nodes */}
-      {nodes.map((node, idx) => (
-        <GlowingTeleportNode
-          key={node.name}
-          node={node}
-          isCurrent={idx === currentNodeIndex}
-          onSelect={() => onNodeChange(idx, node.name)}
-        />
-      ))}
 
       {/* Nearby 3D Repair Table */}
       <RepairTable

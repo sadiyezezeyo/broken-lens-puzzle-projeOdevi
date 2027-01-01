@@ -151,7 +151,7 @@ export function HudOverlay({
         </div>
         <div className="hidden text-[11px] text-slate-300/80 sm:block">
           <span className="rounded-lg border border-white/10 bg-slate-900/65 px-2.5 py-1 backdrop-blur-sm">
-            WASD: Yürü · Sürükle: Bak · Mavi Halka: Işınlan
+            WASD: Yürü · Sürükle: Etrafa Bak
           </span>
         </div>
 
