@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
+import { EffectComposer, Bloom } from '@react-three/postprocessing';
 import * as THREE from 'three';
 import type { CameraAbility, CollectibleItemDto, MapDto } from '../api/client';
 import { checkPartInPhoto, type DetectionResult } from '../utils/photoDetection';
@@ -311,6 +312,10 @@ function SceneContent({
 
       {/* Held First-Person Polaroid Camera */}
       <HeldPolaroidCamera isMoving={isMoving} isCapturing={isCapturing} flashActive={flashActive} />
+
+      <EffectComposer>
+        <Bloom intensity={1.15} luminanceThreshold={0.72} luminanceSmoothing={0.45} mipmapBlur />
+      </EffectComposer>
     </>
   );
 }

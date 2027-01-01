@@ -176,27 +176,28 @@ function GlowingCrystal({
 
   return (
     <group ref={groupRef} position={position} scale={scale}>
-      <mesh position={[0, 0.75, 0]} rotation={[0.05, 0.2, -0.05]}>
-        <octahedronGeometry args={[0.42, 0]} />
+      <mesh position={[0, 0.9, 0]} rotation={[0.04, 0.2, -0.04]}>
+        <coneGeometry args={[0.34, 1.8, 6]} />
         <meshStandardMaterial
           color={color}
           emissive={color}
-          emissiveIntensity={1.4}
-          roughness={0.2}
+          emissiveIntensity={2.2}
+          toneMapped={false}
+          roughness={0.18}
           metalness={0.1}
           flatShading
         />
       </mesh>
-      <mesh position={[-0.32, 0.42, 0.14]} rotation={[0.2, 0, 0.45]}>
-        <octahedronGeometry args={[0.25, 0]} />
-        <meshStandardMaterial color={color} emissive={color} emissiveIntensity={1.1} flatShading />
+      <mesh position={[-0.3, 0.55, 0.14]} rotation={[0.2, 0, 0.42]}>
+        <coneGeometry args={[0.2, 1.15, 5]} />
+        <meshStandardMaterial color={color} emissive={color} emissiveIntensity={1.7} toneMapped={false} flatShading />
       </mesh>
-      <mesh position={[0.3, 0.45, -0.12]} rotation={[-0.15, 0.4, -0.4]}>
-        <octahedronGeometry args={[0.27, 0]} />
-        <meshStandardMaterial color={color} emissive={color} emissiveIntensity={1.1} flatShading />
+      <mesh position={[0.28, 0.58, -0.12]} rotation={[-0.15, 0.4, -0.38]}>
+        <coneGeometry args={[0.22, 1.25, 5]} />
+        <meshStandardMaterial color={color} emissive={color} emissiveIntensity={1.7} toneMapped={false} flatShading />
       </mesh>
       {lightIntensity > 0 && (
-        <pointLight position={[0, 1.0, 0]} color={color} intensity={lightIntensity} distance={10} decay={2} />
+        <pointLight position={[0, 1.1, 0]} color={color} intensity={lightIntensity} distance={12} decay={2} />
       )}
     </group>
   );
@@ -244,14 +245,14 @@ function FloatingMotes({ count = 48, color = '#fde68a', spread = 18 }: { count?:
 function Map1CrystalCavern() {
   return (
     <group>
-      <AtmosphericSky topColor="#0f0c24" midColor="#241b42" bottomColor="#3a2858" />
-      <fog attach="fog" args={['#1d1538', 10, 46]} />
+      <AtmosphericSky topColor="#171133" midColor="#2d1e54" bottomColor="#4c2c73" />
+      <fog attach="fog" args={['#251845', 10, 46]} />
       <FacetedTerrain color="#474d61" seed={1.2} amplitude={0.8} />
 
       {/* Central glowing pool */}
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.02, -5.5]}>
         <circleGeometry args={[4.4, 24]} />
-        <meshStandardMaterial color="#67e8f9" emissive="#22d3ee" emissiveIntensity={0.65} roughness={0.15} />
+        <meshStandardMaterial color="#67e8f9" emissive="#22d3ee" emissiveIntensity={1.55} toneMapped={false} roughness={0.15} />
       </mesh>
       <pointLight position={[0, 1.8, -5.5]} color="#67e8f9" intensity={2.2} distance={14} />
 
