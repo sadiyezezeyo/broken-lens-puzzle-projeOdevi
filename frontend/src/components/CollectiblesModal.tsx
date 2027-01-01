@@ -24,7 +24,7 @@ export function CollectiblesModal({ items, onClose }: CollectiblesModalProps) {
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 p-4 backdrop-blur-md">
-      <div className="flex max-h-[88vh] w-full max-w-2xl flex-col rounded-3xl border border-white/15 bg-slate-900/95 p-5 text-slate-100 shadow-2xl sm:p-6">
+      <div className="flex max-h-[90vh] w-full max-w-2xl flex-col overflow-y-auto rounded-3xl border border-white/15 bg-slate-900/95 p-5 text-slate-100 shadow-2xl sm:p-6">
         <div className="mb-4 flex items-center justify-between">
           <div>
             <h2 className="flex items-center gap-2 text-lg font-bold">

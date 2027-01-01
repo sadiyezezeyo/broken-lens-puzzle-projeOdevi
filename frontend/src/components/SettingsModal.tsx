@@ -19,7 +19,7 @@ interface SettingsModalProps {
 export function SettingsModal({ settings, onChange, onClose, onToggleLandscape }: SettingsModalProps) {
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/75 p-4 backdrop-blur-md">
-      <div className="w-full max-w-md rounded-3xl border border-white/15 bg-slate-900/95 p-6 text-slate-100 shadow-2xl">
+      <div className="max-h-[90vh] w-full max-w-md overflow-y-auto rounded-3xl border border-white/15 bg-slate-900/95 p-6 text-slate-100 shadow-2xl">
         <div className="mb-5 flex items-center justify-between">
           <div className="flex items-center gap-2.5">
             <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-amber-400/20 text-amber-300">

@@ -144,12 +144,24 @@ export function HudOverlay({
         </div>
       </div>
 
-      {/* Bottom Controls: Mobile Joystick (left) + Abilities & Shutter (center) */}
+      {/* Bottom Controls: Mobile/Touch Joystick (left) + Abilities & Shutter (center) */}
       <div className="flex items-end justify-between gap-2 pb-1">
-        <div className="pointer-events-auto sm:hidden">
+        <div
+          className={`pointer-events-auto ${
+            typeof window !== 'undefined' && ('ontouchstart' in window || navigator.maxTouchPoints > 0)
+              ? 'block'
+              : 'lg:hidden'
+          }`}
+        >
           <MobileJoystick onChange={onJoystickChange} scale={hudScale} />
         </div>
-        <div className="hidden text-[11px] text-slate-300/80 sm:block">
+        <div
+          className={`text-[11px] text-slate-300/80 ${
+            typeof window !== 'undefined' && ('ontouchstart' in window || navigator.maxTouchPoints > 0)
+              ? 'hidden'
+              : 'hidden lg:block'
+          }`}
+        >
           <span className="rounded-lg border border-white/10 bg-slate-900/65 px-2.5 py-1 backdrop-blur-sm">
             WASD: Yürü · Sürükle: Etrafa Bak
           </span>
