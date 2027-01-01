@@ -69,7 +69,7 @@ export default function App() {
   const [showSettings, setShowSettings] = useState(false);
   const [showCollectibles, setShowCollectibles] = useState(false);
   const [collectibleNotice, setCollectibleNotice] = useState<string | null>(null);
-  const [mapUnlockToast, setMapUnlockToast] = useState<string | null>(null);
+  const [partCollectedInRun, setPartCollectedInRun] = useState(false);
   const [storyMode, setStoryMode] = useState<'intro' | 'finale' | null>(null);
 
   const [settings, setSettings] = useState<GameSettings>(() => ({
@@ -181,9 +181,10 @@ export default function App() {
     setCurrentNodeIndex(0);
     setNodeName('Başlangıç Noktası');
     setActiveAbility(1);
+    setCaptureTrigger(0);
     setStartTime(Date.now());
     setCapturedPhoto(null);
-    setMapUnlockToast(null);
+    setPartCollectedInRun(false);
   };
 
   const handleContinue = () => {
@@ -228,7 +229,7 @@ export default function App() {
     [activeAbility, selectedMap],
   );
 
-  // Return to World Map instead of auto-advancing
+  // Keep user inside the map until they choose to exit
   const handleCollectPart = async () => {
     if (!selectedMap) return;
     const seconds = (Date.now() - startTime) / 1000;
@@ -236,14 +237,11 @@ export default function App() {
     await completeMap(selectedMap.id, seconds, score);
     await loadData();
     setCapturedPhoto(null);
+    setPartCollectedInRun(true);
 
     const hasNext = maps.some((m) => m.orderIndex === selectedMap.orderIndex + 1);
-    setSelectedMap(null);
-    if (hasNext) {
-      setMenuView('worldmap');
-      setMapUnlockToast(`${selectedMap.name} tamamlandı! Yeni haritanın kilidi açıldı.`);
-      setTimeout(() => setMapUnlockToast(null), 4500);
-    } else {
+    if (!hasNext) {
+      setSelectedMap(null);
       setStoryMode('finale');
     }
   };
@@ -421,11 +419,6 @@ export default function App() {
           </div>
         ) : (
           <div className="relative z-10">
-            {mapUnlockToast && (
-              <div className="mx-auto mt-3 max-w-md rounded-2xl border border-emerald-400/50 bg-slate-900/90 px-4 py-2.5 text-center text-xs font-bold text-emerald-300 shadow-xl backdrop-blur-md">
-                🎉 {mapUnlockToast}
-              </div>
-            )}
             <WorldMapScreen
               userEmail={userEmail}
               maps={maps}
@@ -509,6 +502,7 @@ export default function App() {
         hudScale={settings.hudScale}
         collectibleNotice={collectibleNotice}
         collectibleCountText={`${foundCount}/${collectibles.length}`}
+        partCollected={partCollectedInRun}
       />
 
       {capturedPhoto && (

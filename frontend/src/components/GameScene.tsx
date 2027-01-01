@@ -255,6 +255,15 @@ function SceneContent({
     gl.render(scene, camera);
     const dataUrl = gl.domElement.toDataURL('image/png');
 
+    // Collect hidden collectible from ANY angle if framed inside the camera view
+    if (collectible && !collectible.isFound) {
+      const cVec = new THREE.Vector3(collectible.posX, collectible.posY, collectible.posZ);
+      cVec.project(camera);
+      if (cVec.z > 0 && cVec.z < 1 && Math.abs(cVec.x) < 0.72 && Math.abs(cVec.y) < 0.72) {
+        onCollectItem(collectible);
+      }
+    }
+
     if (!targetRef.current) {
       onPhotoCaptured(dataUrl, { detected: false, reason: 'Sahne hedefi hazır değil.' }, activeNode.name);
       return () => clearTimeout(timer);
@@ -272,7 +281,7 @@ function SceneContent({
 
     onPhotoCaptured(dataUrl, result, activeNode.name);
     return () => clearTimeout(timer);
-  }, [captureTrigger, activeAbility, activeNode.name, camera, gl, map.requiredAbility, onPhotoCaptured, scene]);
+  }, [captureTrigger, activeAbility, activeNode.name, camera, collectible, gl, map.requiredAbility, onCollectItem, onPhotoCaptured, scene]);
 
   const isDarkMap = map.orderIndex === 5 || map.orderIndex === 6;
   const isXrayMap = map.orderIndex === 7 || map.orderIndex === 8;

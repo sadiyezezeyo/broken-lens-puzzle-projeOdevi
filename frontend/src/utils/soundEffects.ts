@@ -1,4 +1,4 @@
-// Web Audio API: Map-specific music, footsteps, distance-based water ambience & shutter SFX
+// Web Audio API: Distinct per-map music (tempo, waveform, bass + arpeggio), footsteps, distance water & shutter
 
 let audioCtx: AudioContext | null = null;
 let musicInterval: number | null = null;
@@ -9,7 +9,7 @@ let sfxEnabled = true;
 let sfxVolume = 0.75;
 let musicEnabled = true;
 let musicVolume = 0.4;
-let currentMapIndex = 0; // 0 = menu, 1..10 = maps
+let currentMapIndex = 0;
 let lastStepTime = 0;
 
 function getCtx(): AudioContext | null {
@@ -49,6 +49,7 @@ export function setAudioSettings(opts: {
 }
 
 export function setCurrentMapTheme(orderIndex: number) {
+  if (currentMapIndex === orderIndex && musicInterval !== null) return;
   currentMapIndex = orderIndex;
   if (musicEnabled) {
     stopAmbientMusic();
@@ -56,18 +57,37 @@ export function setCurrentMapTheme(orderIndex: number) {
   }
 }
 
-const MAP_PROGRESSIONS: Record<number, { wave: OscillatorType; chords: number[][] }> = {
-  0: { wave: 'sine', chords: [[261.63, 329.63, 392.0], [220, 261.63, 329.63], [174.61, 220, 261.63], [196, 246.94, 293.66]] },
-  1: { wave: 'sine', chords: [[220, 261.63, 329.63, 440], [196, 246.94, 293.66, 392], [174.61, 220, 261.63, 349.23]] },
-  2: { wave: 'triangle', chords: [[246.94, 293.66, 369.99], [220, 277.18, 329.63], [196, 246.94, 293.66]] },
-  3: { wave: 'sine', chords: [[196, 233.08, 293.66, 392], [174.61, 207.65, 261.63, 349.23], [155.56, 196, 233.08]] },
-  4: { wave: 'triangle', chords: [[261.63, 293.66, 392, 440], [220, 261.63, 329.63, 392], [196, 246.94, 329.63]] },
-  5: { wave: 'sine', chords: [[146.83, 174.61, 220], [130.81, 164.81, 196], [116.54, 146.83, 174.61]] },
-  6: { wave: 'sine', chords: [[293.66, 349.23, 440], [261.63, 329.63, 392], [220, 261.63, 349.23]] },
-  7: { wave: 'triangle', chords: [[164.81, 196, 246.94, 311.13], [146.83, 174.61, 220, 293.66]] },
-  8: { wave: 'sine', chords: [[293.66, 369.99, 440, 523.25], [246.94, 329.63, 392], [220, 277.18, 329.63]] },
-  9: { wave: 'sine', chords: [[174.61, 220, 261.63, 329.63], [164.81, 196, 246.94, 329.63]] },
-  10: { wave: 'sine', chords: [[130.81, 196, 261.63, 392], [146.83, 220, 293.66, 440], [164.81, 246.94, 329.63, 493.88]] },
+interface MapMusicTheme {
+  wave: OscillatorType;
+  bassWave: OscillatorType;
+  stepMs: number;
+  notes: number[];
+  bass: number[];
+}
+
+const MAP_THEMES: Record<number, MapMusicTheme> = {
+  // Menu: warm cozy forest arpeggio
+  0: { wave: 'sine', bassWave: 'sine', stepMs: 420, notes: [261.63, 329.63, 392.0, 523.25, 392.0, 329.63, 293.66, 349.23], bass: [130.81, 130.81, 110.0, 110.0] },
+  // 1. Crystal Cavern: glassy high chimes
+  1: { wave: 'sine', bassWave: 'triangle', stepMs: 480, notes: [523.25, 659.25, 783.99, 987.77, 783.99, 659.25], bass: [130.81, 146.83, 164.81] },
+  // 2. Mushroom Swamp: bouncy marimba-like pentatonic
+  2: { wave: 'triangle', bassWave: 'sine', stepMs: 310, notes: [293.66, 369.99, 440.0, 587.33, 440.0, 329.63], bass: [146.83, 110.0, 123.47] },
+  // 3. Starlight Canyon: slow deep cosmic swell
+  3: { wave: 'sine', bassWave: 'sawtooth', stepMs: 650, notes: [220.0, 329.63, 440.0, 659.25, 587.33, 440.0], bass: [110.0, 98.0, 87.31] },
+  // 4. Firefly Pine Forest: gentle folk pluck
+  4: { wave: 'triangle', bassWave: 'sine', stepMs: 360, notes: [329.63, 392.0, 493.88, 587.33, 493.88, 392.0, 329.63, 293.66], bass: [164.81, 146.83, 130.81, 146.83] },
+  // 5. Ancient Temple: low mysterious pulse
+  5: { wave: 'sawtooth', bassWave: 'triangle', stepMs: 520, notes: [196.0, 233.08, 293.66, 233.08, 174.61, 220.0], bass: [98.0, 87.31, 82.41] },
+  // 6. Glacier Coast: crisp icy bells
+  6: { wave: 'sine', bassWave: 'sine', stepMs: 540, notes: [587.33, 698.46, 880.0, 1046.5, 880.0, 698.46], bass: [146.83, 130.81, 116.54] },
+  // 7. Rainy Night City: lo-fi minor jazz groove
+  7: { wave: 'triangle', bassWave: 'triangle', stepMs: 340, notes: [261.63, 311.13, 392.0, 466.16, 392.0, 349.23], bass: [130.81, 116.54, 103.83, 98.0] },
+  // 8. Sunset Wind Hills: warm major progression
+  8: { wave: 'sine', bassWave: 'triangle', stepMs: 390, notes: [349.23, 440.0, 523.25, 659.25, 523.25, 440.0], bass: [174.61, 196.0, 164.81] },
+  // 9. Sunken Ruins: deep underwater echo
+  9: { wave: 'sine', bassWave: 'sine', stepMs: 600, notes: [246.94, 293.66, 369.99, 493.88, 369.99, 293.66], bass: [123.47, 110.0, 98.0] },
+  // 10. Cosmic Observatory: grand finale synth
+  10: { wave: 'triangle', bassWave: 'sawtooth', stepMs: 440, notes: [261.63, 392.0, 523.25, 659.25, 783.99, 659.25], bass: [130.81, 146.83, 164.81, 196.0] },
 };
 
 export function startAmbientMusic() {
@@ -75,37 +95,62 @@ export function startAmbientMusic() {
   const ctx = getCtx();
   if (!ctx) return;
 
-  const theme = MAP_PROGRESSIONS[currentMapIndex] ?? MAP_PROGRESSIONS[0];
+  const theme = MAP_THEMES[currentMapIndex] ?? MAP_THEMES[0];
   let step = 0;
 
-  const playChord = () => {
+  const tick = () => {
     if (!musicEnabled) return;
     const c = getCtx();
     if (!c || c.state !== 'running') return;
-    const chord = theme.chords[step % theme.chords.length];
-    step++;
+
     const now = c.currentTime;
+    const note = theme.notes[step % theme.notes.length];
 
-    chord.forEach((freq, idx) => {
-      const osc = c.createOscillator();
-      const gain = c.createGain();
-      osc.type = theme.wave;
-      osc.frequency.setValueAtTime(freq, now + idx * 0.22);
+    // Melody note
+    const osc = c.createOscillator();
+    const gain = c.createGain();
+    osc.type = theme.wave;
+    osc.frequency.setValueAtTime(note, now);
 
-      const peak = Math.max(0.004, musicVolume * 0.055);
-      gain.gain.setValueAtTime(0.0001, now + idx * 0.22);
-      gain.gain.exponentialRampToValueAtTime(peak, now + idx * 0.22 + 0.55);
-      gain.gain.exponentialRampToValueAtTime(0.0001, now + idx * 0.22 + 2.9);
+    const melPeak = Math.max(0.004, musicVolume * 0.06);
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.exponentialRampToValueAtTime(melPeak, now + 0.05);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + theme.stepMs / 1000 + 0.25);
 
-      osc.connect(gain);
-      gain.connect(c.destination);
-      osc.start(now + idx * 0.22);
-      osc.stop(now + idx * 0.22 + 3.0);
-    });
+    osc.connect(gain);
+    gain.connect(c.destination);
+    osc.start(now);
+    osc.stop(now + theme.stepMs / 1000 + 0.3);
+
+    // Bass note every 2 steps
+    if (step % 2 === 0) {
+      const bassNote = theme.bass[Math.floor(step / 2) % theme.bass.length];
+      const bOsc = c.createOscillator();
+      const bGain = c.createGain();
+      const filter = c.createBiquadFilter();
+      filter.type = 'lowpass';
+      filter.frequency.value = 320;
+
+      bOsc.type = theme.bassWave;
+      bOsc.frequency.setValueAtTime(bassNote, now);
+
+      const bassPeak = Math.max(0.004, musicVolume * 0.05);
+      bGain.gain.setValueAtTime(0.0001, now);
+      bGain.gain.exponentialRampToValueAtTime(bassPeak, now + 0.08);
+      bGain.gain.exponentialRampToValueAtTime(0.0001, now + (theme.stepMs * 2) / 1000);
+
+      bOsc.connect(filter);
+      filter.connect(bGain);
+      bGain.connect(c.destination);
+      bOsc.start(now);
+      bOsc.stop(now + (theme.stepMs * 2) / 1000 + 0.05);
+    }
+
+    step++;
   };
 
-  playChord();
-  musicInterval = window.setInterval(playChord, 2800);
+  tick();
+  musicInterval = window.setInterval(tick, theme.stepMs);
 }
 
 export function stopAmbientMusic() {
@@ -140,8 +185,8 @@ export function updateWaterAmbience(distance: number | null) {
 
     const filter = ctx.createBiquadFilter();
     filter.type = 'bandpass';
-    filter.frequency.value = 420;
-    filter.Q.value = 0.9;
+    filter.frequency.value = 460;
+    filter.Q.value = 0.85;
 
     waterGainNode = ctx.createGain();
     waterGainNode.gain.value = 0;
@@ -153,8 +198,8 @@ export function updateWaterAmbience(distance: number | null) {
   }
 
   if (waterGainNode) {
-    const proximity = Math.max(0, 1 - distance / 16);
-    const targetGain = proximity * proximity * sfxVolume * 0.14;
+    const proximity = Math.max(0, 1 - distance / 18);
+    const targetGain = proximity * proximity * sfxVolume * 0.16;
     waterGainNode.gain.setTargetAtTime(targetGain, ctx.currentTime, 0.15);
   }
 }
@@ -175,7 +220,7 @@ export function playFootstepSound() {
   osc.frequency.setValueAtTime(115 + Math.random() * 20, now);
   osc.frequency.exponentialRampToValueAtTime(48, now + 0.07);
 
-  gain.gain.setValueAtTime(0.14 * sfxVolume, now);
+  gain.gain.setValueAtTime(0.15 * sfxVolume, now);
   gain.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
 
   osc.connect(gain);
@@ -190,7 +235,6 @@ export function playShutterSound() {
   if (!ctx) return;
 
   const now = ctx.currentTime;
-  // Mechanical double click (mirror + shutter)
   [0, 0.045].forEach((delay, idx) => {
     const osc = ctx.createOscillator();
     const gain = ctx.createGain();

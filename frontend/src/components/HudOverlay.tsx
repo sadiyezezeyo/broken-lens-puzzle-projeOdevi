@@ -30,6 +30,7 @@ interface HudOverlayProps {
   hudScale: number;
   collectibleNotice: string | null;
   collectibleCountText: string;
+  partCollected: boolean;
 }
 
 const ABILITIES: { id: CameraAbility; label: string; icon: typeof Camera }[] = [
@@ -56,6 +57,7 @@ export function HudOverlay({
   hudScale,
   collectibleNotice,
   collectibleCountText,
+  partCollected,
 }: HudOverlayProps) {
   return (
     <div className="pointer-events-none fixed inset-0 z-10 flex flex-col justify-between p-3 sm:p-5">
@@ -97,10 +99,14 @@ export function HudOverlay({
           </button>
           <button
             onClick={onBackToMaps}
-            className="flex items-center gap-1.5 rounded-xl border border-white/15 bg-slate-900/80 px-3 py-2 text-xs font-semibold text-slate-100 backdrop-blur-md hover:bg-slate-800"
+            className={`flex items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-bold backdrop-blur-md transition ${
+              partCollected
+                ? 'border-emerald-300 bg-emerald-500 text-slate-950 shadow-lg hover:bg-emerald-400'
+                : 'border-white/15 bg-slate-900/80 text-slate-100 hover:bg-slate-800'
+            }`}
           >
-            <MapIcon className="h-4 w-4 text-amber-300" />
-            <span className="hidden sm:inline">Harita</span>
+            <MapIcon className="h-4 w-4" />
+            <span>{partCollected ? 'Parça Alındı ✓ · Haritadan Çık' : 'Harita'}</span>
           </button>
           <button
             onClick={onLogout}
