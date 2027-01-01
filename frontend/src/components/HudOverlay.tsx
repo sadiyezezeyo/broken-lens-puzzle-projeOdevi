@@ -153,8 +153,8 @@ export function HudOverlay({
             navigator.maxTouchPoints > 0);
         return (
           <div className="flex items-end justify-between gap-2 pb-1">
-            <div className={`pointer-events-auto ${isTouch ? 'block' : 'lg:hidden'}`}>
-              <MobileJoystick onChange={onJoystickChange} scale={hudScale} />
+            <div className={`pointer-events-auto shrink-0 ${isTouch ? 'block' : 'lg:hidden'}`}>
+              <MobileJoystick onChange={onJoystickChange} scale={hudScale * 0.85} />
             </div>
             <div className={`text-[11px] text-slate-300/80 ${isTouch ? 'hidden' : 'hidden lg:block'}`}>
               <span className="rounded-lg border border-white/10 bg-slate-900/65 px-2.5 py-1 backdrop-blur-sm">
@@ -162,43 +162,43 @@ export function HudOverlay({
               </span>
             </div>
 
-        <div
-          style={{ transform: `scale(${hudScale})`, transformOrigin: 'bottom center' }}
-          className="pointer-events-auto flex flex-col items-center gap-2"
-        >
-          <div className="flex flex-wrap justify-center gap-1 rounded-2xl border border-white/15 bg-slate-900/80 p-1.5 backdrop-blur-md">
-            {ABILITIES.map(({ id, label, icon: Icon }) => {
-              const unlocked = unlockedAbilities.includes(id);
-              const active = activeAbility === id;
-              return (
-                <button
-                  key={id}
-                  disabled={!unlocked}
-                  onClick={() => onSelectAbility(id)}
-                  className={`flex items-center gap-1 rounded-xl px-2.5 py-1.5 text-[11px] font-bold transition ${
-                    active
-                      ? 'bg-amber-400 text-slate-950 shadow'
-                      : unlocked
-                        ? 'text-slate-200 hover:bg-white/10'
-                        : 'cursor-not-allowed text-slate-600'
-                  }`}
-                >
-                  <Icon className="h-3.5 w-3.5" />
-                  <span className="hidden sm:inline">{label}</span>
-                </button>
-              );
-            })}
-          </div>
+            <div
+              style={{ transform: `scale(${hudScale})`, transformOrigin: 'bottom center' }}
+              className="pointer-events-auto flex flex-1 flex-col items-center gap-1.5"
+            >
+              <div className="flex flex-wrap justify-center gap-1 rounded-2xl border border-white/15 bg-slate-900/80 p-1 backdrop-blur-md">
+                {ABILITIES.map(({ id, label, icon: Icon }) => {
+                  const unlocked = unlockedAbilities.includes(id);
+                  const active = activeAbility === id;
+                  return (
+                    <button
+                      key={id}
+                      disabled={!unlocked}
+                      onClick={() => onSelectAbility(id)}
+                      className={`flex items-center gap-1 rounded-xl px-2 py-1 text-[11px] font-bold transition sm:px-2.5 sm:py-1.5 ${
+                        active
+                          ? 'bg-amber-400 text-slate-950 shadow'
+                          : unlocked
+                            ? 'text-slate-200 hover:bg-white/10'
+                            : 'cursor-not-allowed text-slate-600'
+                      }`}
+                    >
+                      <Icon className="h-3.5 w-3.5" />
+                      <span className="hidden sm:inline">{label}</span>
+                    </button>
+                  );
+                })}
+              </div>
 
-          <button
-            onClick={onCapture}
-            className="flex items-center gap-2 rounded-full border border-amber-200/40 bg-amber-400 px-6 py-2.5 text-xs font-extrabold text-slate-950 shadow-xl transition active:scale-95 hover:bg-amber-300 sm:text-sm"
-          >
-            <Camera className="h-4 w-4" /> Fotoğraf Çek
-          </button>
-        </div>
+              <button
+                onClick={onCapture}
+                className="flex items-center gap-1.5 rounded-full border border-amber-200/40 bg-amber-400 px-4 py-1.5 text-xs font-extrabold text-slate-950 shadow-xl transition active:scale-95 hover:bg-amber-300 sm:px-6 sm:py-2.5 sm:text-sm"
+              >
+                <Camera className="h-3.5 w-3.5 sm:h-4 sm:w-4" /> Fotoğraf Çek
+              </button>
+            </div>
 
-            <div className="hidden w-24 lg:block" />
+            <div className={`shrink-0 ${isTouch ? 'w-10 sm:w-16' : 'hidden w-24 lg:block'}`} />
           </div>
         );
       })()}

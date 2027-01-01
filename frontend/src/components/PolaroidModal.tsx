@@ -18,9 +18,9 @@ export function PolaroidModal({
   onClose,
 }: PolaroidModalProps) {
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm">
-      <div className="w-full max-w-sm rounded-2xl border-4 border-black bg-amber-50 p-4 text-zinc-950 shadow-[6px_6px_0px_#000]">
-        <div className="relative aspect-square w-full overflow-hidden rounded-xl border-4 border-black bg-zinc-900">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-3 backdrop-blur-sm">
+      <div className="max-h-[92vh] w-full max-w-sm overflow-y-auto rounded-2xl border-4 border-black bg-amber-50 p-3 text-zinc-950 shadow-[6px_6px_0px_#000] sm:p-4">
+        <div className="relative aspect-square max-h-[46vh] w-full overflow-hidden rounded-xl border-4 border-black bg-zinc-900">
           <img src={imageDataUrl} alt="Polaroid" className="h-full w-full object-cover" />
           <div
             className={`absolute right-2 top-2 rotate-3 rounded border-2 border-black px-2.5 py-0.5 text-xs font-black tracking-wider shadow-[2px_2px_0px_#000] ${
