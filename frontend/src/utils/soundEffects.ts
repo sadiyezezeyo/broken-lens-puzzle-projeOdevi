@@ -235,21 +235,63 @@ export function playShutterSound() {
   if (!ctx) return;
 
   const now = ctx.currentTime;
-  [0, 0.045].forEach((delay, idx) => {
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    osc.type = 'square';
-    osc.frequency.setValueAtTime(idx === 0 ? 1400 : 950, now + delay);
-    osc.frequency.exponentialRampToValueAtTime(160, now + delay + 0.05);
 
-    gain.gain.setValueAtTime(0.22 * sfxVolume, now + delay);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + delay + 0.06);
+  // 1. Crisp mechanical shutter snap (noise burst + click)
+  const clickLen = Math.floor(ctx.sampleRate * 0.045);
+  const noiseBuf = ctx.createBuffer(1, clickLen, ctx.sampleRate);
+  const data = noiseBuf.getChannelData(0);
+  for (let i = 0; i < clickLen; i++) {
+    data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (clickLen * 0.25));
+  }
+  const snapSrc = ctx.createBufferSource();
+  snapSrc.buffer = noiseBuf;
+  const snapFilter = ctx.createBiquadFilter();
+  snapFilter.type = 'bandpass';
+  snapFilter.frequency.setValueAtTime(2200, now);
+  snapFilter.Q.value = 1.2;
+  const snapGain = ctx.createGain();
+  snapGain.gain.setValueAtTime(0.45 * sfxVolume, now);
+  snapSrc.connect(snapFilter);
+  snapFilter.connect(snapGain);
+  snapGain.connect(ctx.destination);
+  snapSrc.start(now);
 
-    osc.connect(gain);
-    gain.connect(ctx.destination);
-    osc.start(now + delay);
-    osc.stop(now + delay + 0.07);
-  });
+  // 2. Iconic Polaroid motorized film-ejection whir ("vzzzzzt!")
+  const whirStart = now + 0.07;
+  const whirDur = 0.42;
+  const motorOsc = ctx.createOscillator();
+  const motorSub = ctx.createOscillator();
+  const motorFilter = ctx.createBiquadFilter();
+  const motorGain = ctx.createGain();
+
+  motorOsc.type = 'sawtooth';
+  motorOsc.frequency.setValueAtTime(165, whirStart);
+  motorOsc.frequency.linearRampToValueAtTime(235, whirStart + 0.14);
+  motorOsc.frequency.linearRampToValueAtTime(185, whirStart + whirDur);
+
+  motorSub.type = 'square';
+  motorSub.frequency.setValueAtTime(82, whirStart);
+  motorSub.frequency.linearRampToValueAtTime(115, whirStart + 0.14);
+  motorSub.frequency.linearRampToValueAtTime(90, whirStart + whirDur);
+
+  motorFilter.type = 'bandpass';
+  motorFilter.frequency.setValueAtTime(680, whirStart);
+  motorFilter.Q.value = 2.0;
+
+  motorGain.gain.setValueAtTime(0.001, whirStart);
+  motorGain.gain.linearRampToValueAtTime(0.18 * sfxVolume, whirStart + 0.04);
+  motorGain.gain.setValueAtTime(0.16 * sfxVolume, whirStart + whirDur - 0.06);
+  motorGain.gain.exponentialRampToValueAtTime(0.001, whirStart + whirDur);
+
+  motorOsc.connect(motorFilter);
+  motorSub.connect(motorFilter);
+  motorFilter.connect(motorGain);
+  motorGain.connect(ctx.destination);
+
+  motorOsc.start(whirStart);
+  motorSub.start(whirStart);
+  motorOsc.stop(whirStart + whirDur + 0.02);
+  motorSub.stop(whirStart + whirDur + 0.02);
 }
 
 export function playEquipSound(isEquipping: boolean) {
