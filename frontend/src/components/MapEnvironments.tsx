@@ -10,16 +10,7 @@ interface MapEnvironmentProps {
   xrayActive: boolean;
 }
 
-/** Atmospheric gradient sky dome with soft horizon mist */
-function AtmosphericSky({
-  topColor,
-  midColor,
-  bottomColor,
-}: {
-  topColor: string;
-  midColor: string;
-  bottomColor: string;
-}) {
+function AtmosphericSky({ topColor, midColor, bottomColor }: { topColor: string; midColor: string; bottomColor: string }) {
   const material = useMemo(() => {
     return new THREE.ShaderMaterial({
       side: THREE.BackSide,
@@ -60,32 +51,20 @@ function AtmosphericSky({
   );
 }
 
-/** Undulating faceted low-poly terrain */
-function FacetedTerrain({
-  color,
-  seed = 1,
-  roughness = 0.88,
-  amplitude = 0.75,
-}: {
-  color: string;
-  seed?: number;
-  roughness?: number;
-  amplitude?: number;
-}) {
+function FacetedTerrain({ color, seed = 1, amplitude = 0.85 }: { color: string; seed?: number; amplitude?: number }) {
   const geometry = useMemo(() => {
-    const geo = new THREE.PlaneGeometry(110, 110, 44, 44);
+    const geo = new THREE.PlaneGeometry(110, 110, 48, 48);
     geo.rotateX(-Math.PI / 2);
     const pos = geo.attributes.position;
     for (let i = 0; i < pos.count; i++) {
       const x = pos.getX(i);
       const z = pos.getZ(i);
       const dist = Math.hypot(x, z);
-      // Keep center play area relatively flat for walking
-      const playFade = THREE.MathUtils.smoothstep(dist, 5.5, 18);
+      const playFade = THREE.MathUtils.smoothstep(dist, 5.5, 16);
       const wave =
         Math.sin(x * 0.16 + seed) * Math.cos(z * 0.15 + seed * 1.3) * amplitude +
         Math.sin(x * 0.35 - z * 0.28 + seed) * (amplitude * 0.45);
-      const rimLift = THREE.MathUtils.smoothstep(dist, 16, 48) * 5.2;
+      const rimLift = THREE.MathUtils.smoothstep(dist, 16, 46) * 5.8;
       pos.setY(i, wave * playFade + rimLift - 0.15);
     }
     geo.computeVertexNormals();
@@ -94,12 +73,11 @@ function FacetedTerrain({
 
   return (
     <mesh geometry={geometry} receiveShadow>
-      <meshStandardMaterial color={color} roughness={roughness} metalness={0.05} flatShading />
+      <meshStandardMaterial color={color} roughness={0.9} metalness={0.05} flatShading />
     </mesh>
   );
 }
 
-/** Faceted low-poly rock cluster */
 function FacetedRock({
   position,
   scale = [1.8, 2.2, 1.6],
@@ -119,41 +97,147 @@ function FacetedRock({
   );
 }
 
-/** Faceted pine tree like reference #4 */
-function FacetedPine({
+/** Polygon Nature Pack style branching tree with swaying foliage clusters */
+function StylizedBranchingTree({
   position,
   scale = 1,
-  foliageColor = '#2e6f56',
-  trunkColor = '#4a3222',
+  foliageColor = '#3a7d44',
+  accentColor = '#4e9f5a',
+  trunkColor = '#5c4033',
 }: {
   position: [number, number, number];
   scale?: number;
   foliageColor?: string;
+  accentColor?: string;
   trunkColor?: string;
 }) {
+  const crownRef = useRef<THREE.Group>(null);
+  useFrame(({ clock }) => {
+    if (crownRef.current) {
+      const t = clock.getElapsedTime() + position[0] * 0.7;
+      crownRef.current.rotation.z = Math.sin(t * 1.4) * 0.035;
+      crownRef.current.rotation.x = Math.cos(t * 1.1) * 0.025;
+    }
+  });
+
   return (
     <group position={position} scale={scale}>
-      <mesh position={[0, 0.7, 0]} castShadow>
-        <cylinderGeometry args={[0.16, 0.24, 1.5, 6]} />
-        <meshStandardMaterial color={trunkColor} roughness={0.9} flatShading />
+      {/* Main gnarled trunk + roots */}
+      <mesh position={[0, 1.1, 0]} castShadow>
+        <cylinderGeometry args={[0.16, 0.34, 2.3, 6]} />
+        <meshStandardMaterial color={trunkColor} roughness={0.92} flatShading />
       </mesh>
-      <mesh position={[0, 1.9, 0]} castShadow>
-        <coneGeometry args={[1.15, 1.9, 7]} />
-        <meshStandardMaterial color={foliageColor} roughness={0.78} flatShading />
+      {/* Left & Right branches */}
+      <mesh position={[-0.42, 1.95, 0.1]} rotation={[0.1, 0, 0.55]} castShadow>
+        <cylinderGeometry args={[0.08, 0.14, 1.1, 5]} />
+        <meshStandardMaterial color={trunkColor} roughness={0.92} flatShading />
       </mesh>
-      <mesh position={[0, 2.95, 0]} castShadow>
-        <coneGeometry args={[0.88, 1.65, 7]} />
-        <meshStandardMaterial color={foliageColor} roughness={0.75} flatShading />
+      <mesh position={[0.42, 2.1, -0.1]} rotation={[-0.1, 0, -0.5]} castShadow>
+        <cylinderGeometry args={[0.08, 0.14, 1.1, 5]} />
+        <meshStandardMaterial color={trunkColor} roughness={0.92} flatShading />
       </mesh>
-      <mesh position={[0, 3.85, 0]} castShadow>
-        <coneGeometry args={[0.55, 1.25, 6]} />
-        <meshStandardMaterial color={foliageColor} roughness={0.72} flatShading />
+
+      {/* Swaying asymmetric faceted foliage clusters */}
+      <group ref={crownRef} position={[0, 2.6, 0]}>
+        <mesh position={[0, 0.45, 0]} castShadow>
+          <icosahedronGeometry args={[1.1, 1]} />
+          <meshStandardMaterial color={foliageColor} roughness={0.82} flatShading />
+        </mesh>
+        <mesh position={[-0.85, -0.05, 0.25]} castShadow>
+          <icosahedronGeometry args={[0.78, 1]} />
+          <meshStandardMaterial color={accentColor} roughness={0.82} flatShading />
+        </mesh>
+        <mesh position={[0.82, 0.05, -0.2]} castShadow>
+          <icosahedronGeometry args={[0.82, 1]} />
+          <meshStandardMaterial color={foliageColor} roughness={0.82} flatShading />
+        </mesh>
+        <mesh position={[0.15, 0.2, 0.78]} castShadow>
+          <icosahedronGeometry args={[0.65, 1]} />
+          <meshStandardMaterial color={accentColor} roughness={0.82} flatShading />
+        </mesh>
+      </group>
+    </group>
+  );
+}
+
+/** Swaying low-poly bush & log cluster */
+function NaturePropCluster({ position, bushColor = '#3f8a4b' }: { position: [number, number, number]; bushColor?: string }) {
+  const ref = useRef<THREE.Group>(null);
+  useFrame(({ clock }) => {
+    if (ref.current) {
+      ref.current.rotation.z = Math.sin(clock.getElapsedTime() * 1.9 + position[0]) * 0.04;
+    }
+  });
+  return (
+    <group position={position}>
+      <group ref={ref}>
+        <mesh position={[0, 0.28, 0]} castShadow>
+          <dodecahedronGeometry args={[0.42, 0]} />
+          <meshStandardMaterial color={bushColor} roughness={0.85} flatShading />
+        </mesh>
+        <mesh position={[0.38, 0.2, 0.18]} castShadow>
+          <dodecahedronGeometry args={[0.28, 0]} />
+          <meshStandardMaterial color={bushColor} roughness={0.85} flatShading />
+        </mesh>
+      </group>
+      <mesh position={[-0.45, 0.12, 0.25]} rotation={[0.2, 0.5, 0]}>
+        <dodecahedronGeometry args={[0.22, 0]} />
+        <meshStandardMaterial color="#64748b" roughness={0.9} flatShading />
       </mesh>
     </group>
   );
 }
 
-/** Soft glowing crystal cluster with gentle emissive aura */
+/** Circling low-poly birds in the sky */
+function FlyingBirds({ count = 6, color = '#e2e8f0', height = 9 }: { count?: number; color?: string; height?: number }) {
+  const groupRef = useRef<THREE.Group>(null);
+  const birds = useMemo(
+    () =>
+      Array.from({ length: count }, (_, i) => ({
+        angle: (i / count) * Math.PI * 2,
+        radius: 10 + (i % 3) * 4,
+        yOffset: (i % 2) * 1.6,
+        speed: 0.22 + (i % 3) * 0.05,
+      })),
+    [count],
+  );
+
+  useFrame(({ clock }) => {
+    if (!groupRef.current) return;
+    const t = clock.getElapsedTime();
+    groupRef.current.children.forEach((bird, idx) => {
+      const cfg = birds[idx];
+      if (!cfg) return;
+      const a = cfg.angle + t * cfg.speed;
+      bird.position.set(Math.cos(a) * cfg.radius, height + cfg.yOffset + Math.sin(t * 2 + idx) * 0.3, Math.sin(a) * cfg.radius - 4);
+      bird.rotation.y = -a;
+      // Wing flap
+      const leftWing = bird.children[0];
+      const rightWing = bird.children[1];
+      const flap = Math.sin(t * 8 + idx) * 0.45;
+      if (leftWing) leftWing.rotation.z = flap;
+      if (rightWing) rightWing.rotation.z = -flap;
+    });
+  });
+
+  return (
+    <group ref={groupRef}>
+      {birds.map((_, i) => (
+        <group key={i}>
+          <mesh position={[-0.22, 0, 0]}>
+            <boxGeometry args={[0.42, 0.04, 0.14]} />
+            <meshStandardMaterial color={color} flatShading />
+          </mesh>
+          <mesh position={[0.22, 0, 0]}>
+            <boxGeometry args={[0.42, 0.04, 0.14]} />
+            <meshStandardMaterial color={color} flatShading />
+          </mesh>
+        </group>
+      ))}
+    </group>
+  );
+}
+
 function GlowingCrystal({
   position,
   color = '#f472b6',
@@ -166,7 +250,6 @@ function GlowingCrystal({
   lightIntensity?: number;
 }) {
   const groupRef = useRef<THREE.Group>(null);
-
   useFrame(({ clock }) => {
     if (groupRef.current) {
       const pulse = 1 + Math.sin(clock.getElapsedTime() * 2.1 + position[0]) * 0.04;
@@ -178,15 +261,7 @@ function GlowingCrystal({
     <group ref={groupRef} position={position} scale={scale}>
       <mesh position={[0, 0.9, 0]} rotation={[0.04, 0.2, -0.04]}>
         <coneGeometry args={[0.34, 1.8, 6]} />
-        <meshStandardMaterial
-          color={color}
-          emissive={color}
-          emissiveIntensity={2.2}
-          toneMapped={false}
-          roughness={0.18}
-          metalness={0.1}
-          flatShading
-        />
+        <meshStandardMaterial color={color} emissive={color} emissiveIntensity={2.2} toneMapped={false} roughness={0.18} flatShading />
       </mesh>
       <mesh position={[-0.3, 0.55, 0.14]} rotation={[0.2, 0, 0.42]}>
         <coneGeometry args={[0.2, 1.15, 5]} />
@@ -203,16 +278,14 @@ function GlowingCrystal({
   );
 }
 
-/** Floating fireflies / glowing motes */
-function FloatingMotes({ count = 48, color = '#fde68a', spread = 18 }: { count?: number; color?: string; spread?: number }) {
+function FloatingMotes({ count = 52, color = '#fde68a', spread = 18 }: { count?: number; color?: string; spread?: number }) {
   const ref = useRef<THREE.Points>(null);
-
   const positions = useMemo(() => {
     const arr = new Float32Array(count * 3);
     for (let i = 0; i < count; i++) {
-      arr[i * 3] = (Math.sin(i * 12.9898) * 0.5) * spread * 2;
+      arr[i * 3] = Math.sin(i * 12.9898) * 0.5 * spread * 2;
       arr[i * 3 + 1] = 0.6 + ((i * 7.23) % 4.5);
-      arr[i * 3 + 2] = (Math.cos(i * 78.233) * 0.5) * spread * 2 - 4;
+      arr[i * 3 + 2] = Math.cos(i * 78.233) * 0.5 * spread * 2 - 4;
     }
     return arr;
   }, [count, spread]);
@@ -229,145 +302,96 @@ function FloatingMotes({ count = 48, color = '#fde68a', spread = 18 }: { count?:
       <bufferGeometry>
         <bufferAttribute attach="attributes-position" args={[positions, 3]} />
       </bufferGeometry>
-      <pointsMaterial
-        color={color}
-        size={0.18}
-        transparent
-        opacity={0.85}
-        blending={THREE.AdditiveBlending}
-        depthWrite={false}
-      />
+      <pointsMaterial color={color} size={0.2} transparent opacity={0.9} blending={THREE.AdditiveBlending} depthWrite={false} />
     </points>
   );
 }
 
-/** 1. Kristal Mağara Gölü (Reference #1) */
+/** 1. Kristal Mağara Gölü */
 function Map1CrystalCavern() {
   return (
     <group>
       <AtmosphericSky topColor="#171133" midColor="#2d1e54" bottomColor="#4c2c73" />
       <fog attach="fog" args={['#251845', 10, 46]} />
-      <FacetedTerrain color="#474d61" seed={1.2} amplitude={0.8} />
+      <FacetedTerrain color="#474d61" seed={1.2} amplitude={0.85} />
 
-      {/* Central glowing pool */}
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.02, -5.5]}>
         <circleGeometry args={[4.4, 24]} />
         <meshStandardMaterial color="#67e8f9" emissive="#22d3ee" emissiveIntensity={1.55} toneMapped={false} roughness={0.15} />
       </mesh>
       <pointLight position={[0, 1.8, -5.5]} color="#67e8f9" intensity={2.2} distance={14} />
 
-      {/* Surrounding dark purple faceted cliffs */}
-      <FacetedRock position={[-8, 2.2, -13]} scale={[3.4, 4.2, 3]} color="#4a2c59" rotation={[0.1, 0.4, 0]} />
-      <FacetedRock position={[0, 3.0, -16]} scale={[4.5, 5.2, 3.2]} color="#3e244d" rotation={[0, -0.2, 0.08]} />
-      <FacetedRock position={[8.5, 2.4, -12]} scale={[3.2, 4.0, 2.8]} color="#533263" rotation={[-0.1, 0.8, 0]} />
-      <FacetedRock position={[-11, 1.4, -5]} scale={[2.6, 2.8, 2.4]} color="#432852" />
-      <FacetedRock position={[10.5, 1.5, -4]} scale={[2.5, 3.0, 2.2]} color="#432852" />
+      <FacetedRock position={[-8, 2.2, -13]} scale={[3.4, 4.2, 3]} color="#4a2c59" />
+      <FacetedRock position={[0, 3.0, -16]} scale={[4.5, 5.2, 3.2]} color="#3e244d" />
+      <FacetedRock position={[8.5, 2.4, -12]} scale={[3.2, 4.0, 2.8]} color="#533263" />
+      <FacetedRock position={[2.2, 1.3, -4.2]} scale={[1.1, 1.9, 0.9]} color="#352042" />
 
-      {/* Snowy-teal pines */}
-      <FacetedPine position={[-5.5, -0.1, -8.5]} scale={0.95} foliageColor="#4b8f8c" />
-      <FacetedPine position={[6.5, -0.1, -9]} scale={1.1} foliageColor="#3d7a78" />
-      <FacetedPine position={[-7.5, -0.1, -2.5]} scale={0.8} foliageColor="#4b8f8c" />
-      <FacetedPine position={[8.2, -0.1, -1.5]} scale={0.9} foliageColor="#4b8f8c" />
+      <StylizedBranchingTree position={[-6.5, -0.1, -8.5]} scale={1.0} foliageColor="#3b7a75" accentColor="#4e9c96" />
+      <StylizedBranchingTree position={[7.2, -0.1, -9.2]} scale={1.15} foliageColor="#356e69" accentColor="#498f88" />
+      <StylizedBranchingTree position={[-8.8, -0.1, -2.5]} scale={0.9} foliageColor="#438780" accentColor="#58a8a0" />
+      <NaturePropCluster position={[-4.8, 0, -3.2]} bushColor="#3b7a75" />
+      <NaturePropCluster position={[5.8, 0, -3.8]} bushColor="#3b7a75" />
 
-      {/* Glowing pink/magenta crystals */}
       <GlowingCrystal position={[0, -0.05, -6.2]} color="#f472b6" scale={1.5} lightIntensity={2.5} />
       <GlowingCrystal position={[-3.2, 0, -4.5]} color="#e879f9" scale={0.75} lightIntensity={1.2} />
       <GlowingCrystal position={[4.2, 0.1, -6.0]} color="#f472b6" scale={0.9} lightIntensity={1.4} />
-      <GlowingCrystal position={[-6.2, 0.1, -3.8]} color="#c084fc" scale={0.65} lightIntensity={0.8} />
-
-      {/* Stone pillar partially screening target */}
-      <FacetedRock position={[2.2, 1.3, -4.2]} scale={[1.1, 1.9, 0.9]} color="#352042" />
       <FloatingMotes count={45} color="#f5d0fe" spread={14} />
     </group>
   );
 }
 
-/** 2. Nilüferli Mantar Bataklığı (Reference #2) */
+/** 2. Nilüferli Mantar Bataklığı */
 function Map2MushroomSwamp() {
   return (
     <group>
       <AtmosphericSky topColor="#1b4332" midColor="#2d6a4f" bottomColor="#6ee7b7" />
       <fog attach="fog" args={['#3b7a57', 9, 44]} />
-      <FacetedTerrain color="#40916c" seed={2.4} amplitude={0.55} />
+      <FacetedTerrain color="#40916c" seed={2.4} amplitude={0.6} />
 
-      {/* Shallow glowing turquoise lagoon */}
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.03, -4]}>
         <circleGeometry args={[9.5, 28]} />
-        <meshStandardMaterial color="#5eead4" emissive="#14b8a6" emissiveIntensity={0.25} roughness={0.18} />
+        <meshStandardMaterial color="#5eead4" emissive="#14b8a6" emissiveIntensity={0.75} toneMapped={false} roughness={0.18} />
       </mesh>
 
-      {/* Pink crystal arch */}
-      <group position={[0, 0, -9.5]}>
-        <mesh position={[-2.2, 1.8, 0]} rotation={[0, 0, -0.22]}>
-          <octahedronGeometry args={[1.1, 0]} />
-          <meshStandardMaterial color="#fda4af" emissive="#fb7185" emissiveIntensity={0.6} flatShading />
-        </mesh>
-        <mesh position={[2.2, 1.8, 0]} rotation={[0, 0, 0.22]}>
-          <octahedronGeometry args={[1.1, 0]} />
-          <meshStandardMaterial color="#fda4af" emissive="#fb7185" emissiveIntensity={0.6} flatShading />
-        </mesh>
-        <mesh position={[0, 3.4, 0]} rotation={[0, 0, Math.PI / 2]}>
-          <cylinderGeometry args={[0.45, 0.45, 3.4, 6]} />
-          <meshStandardMaterial color="#fecdd3" emissive="#fb7185" emissiveIntensity={0.45} flatShading />
-        </mesh>
-        <pointLight position={[0, 2.5, 0]} color="#fda4af" intensity={2.2} distance={14} />
-      </group>
+      <StylizedBranchingTree position={[-7.5, -0.1, -7]} scale={1.2} foliageColor="#2d6a4f" accentColor="#52b788" />
+      <StylizedBranchingTree position={[7.8, -0.1, -8]} scale={1.1} foliageColor="#40916c" accentColor="#74c69d" />
+      <NaturePropCluster position={[-5.2, 0, -2.5]} bushColor="#52b788" />
+      <FlyingBirds count={5} color="#ecfdf5" height={8.5} />
 
-      {/* Glowing mushrooms */}
-      {[
-        [-4.5, -5.5, 1.0],
-        [4.8, -6.5, 1.2],
-        [-6.5, -2.5, 0.8],
-        [5.8, -4.2, 0.9],
-      ].map(([x, z, s], i) => (
-        <group key={i} position={[x, 0, z]} scale={s}>
-          <mesh position={[0, 0.45, 0]}>
-            <cylinderGeometry args={[0.14, 0.2, 0.9, 6]} />
-            <meshStandardMaterial color="#ecfdf5" flatShading />
-          </mesh>
-          <mesh position={[0, 0.95, 0]}>
-            <coneGeometry args={[0.75, 0.55, 7]} />
-            <meshStandardMaterial color="#67e8f9" emissive="#22d3ee" emissiveIntensity={0.9} flatShading />
-          </mesh>
-        </group>
-      ))}
-
-      <GlowingCrystal position={[-4.5, 0.2, -7.0]} color="#fb7185" scale={1.1} />
+      <GlowingCrystal position={[-4.5, 0.2, -7.0]} color="#fb7185" scale={1.15} />
       <FloatingMotes count={55} color="#a7f3d0" spread={15} />
     </group>
   );
 }
 
-/** 3. Yıldız Nehrinde Kristal Kanyon (Reference #3) */
+/** 3. Yıldız Nehrinde Kristal Kanyon */
 function Map3StarlightCanyon() {
   return (
     <group>
-      <AtmosphericSky topColor="#09071a" midColor="#1e1642" bottomColor="#3b2667" />
-      <fog attach="fog" args={['#140f2d', 10, 48]} />
+      <AtmosphericSky topColor="#0b0820" midColor="#21164d" bottomColor="#44277a" />
+      <fog attach="fog" args={['#171036', 10, 48]} />
       <Stars radius={55} depth={30} count={900} factor={3} fade />
-      <FacetedTerrain color="#241a38" seed={3.7} amplitude={0.9} />
+      <FacetedTerrain color="#241a38" seed={3.7} amplitude={0.95} />
 
-      {/* Glowing starlight river */}
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.01, -7]}>
         <planeGeometry args={[5.5, 36]} />
-        <meshStandardMaterial color="#38bdf8" emissive="#818cf8" emissiveIntensity={0.7} roughness={0.12} />
+        <meshStandardMaterial color="#38bdf8" emissive="#818cf8" emissiveIntensity={1.45} toneMapped={false} roughness={0.12} />
       </mesh>
       <pointLight position={[0, 2.5, -10]} color="#60a5fa" intensity={2.4} distance={18} />
 
-      {/* Canyon crystal spires */}
       <GlowingCrystal position={[-6.5, 0, -9]} color="#a78bfa" scale={1.6} lightIntensity={1.5} />
       <GlowingCrystal position={[6.5, 0, -11]} color="#7dd3fc" scale={1.8} lightIntensity={1.5} />
       <GlowingCrystal position={[0, 3.6, -15.5]} color="#f0abfc" scale={1.4} lightIntensity={2.2} />
       <FacetedRock position={[0, 2.2, -16.5]} scale={[3.8, 3.5, 2.5]} color="#2b1e4a" />
       <FacetedRock position={[-9, 2.5, -14]} scale={[3.5, 4.5, 3]} color="#1f1538" />
       <FacetedRock position={[9, 2.5, -14]} scale={[3.5, 4.5, 3]} color="#1f1538" />
-
+      <FlyingBirds count={4} color="#c4b5fd" height={10} />
       <FloatingMotes count={65} color="#fde047" spread={16} />
     </group>
   );
 }
 
-/** 4. Ateşböcekli Çam Ormanı (Reference #4) */
+/** 4. Ateşböcekli Çam Ormanı */
 function Map4FireflyForest() {
   return (
     <group>
@@ -375,36 +399,28 @@ function Map4FireflyForest() {
       <fog attach="fog" args={['#1d3d47', 10, 46]} />
       <FacetedTerrain color="#2d4c3b" seed={4.1} amplitude={0.85} />
 
-      {/* Forest creek */}
       <mesh rotation={[-Math.PI / 2, 0, 0.25]} position={[0, -0.02, -6]}>
         <planeGeometry args={[3.4, 34]} />
-        <meshStandardMaterial color="#38bdf8" emissive="#0ea5e9" emissiveIntensity={0.25} roughness={0.15} />
+        <meshStandardMaterial color="#38bdf8" emissive="#0ea5e9" emissiveIntensity={0.45} roughness={0.15} />
       </mesh>
 
-      {/* Pine forest ring */}
-      {[
-        [-7, -5, 1.3],
-        [-5, -10, 1.5],
-        [-8.5, -12, 1.2],
-        [5.5, -8, 1.4],
-        [7.5, -13, 1.6],
-        [8, -4, 1.1],
-        [-2.5, -15, 1.5],
-        [2.5, -16, 1.3],
-      ].map(([x, z, s], i) => (
-        <FacetedPine key={i} position={[x, -0.1, z]} scale={s} foliageColor={i % 2 === 0 ? '#2f6b4f' : '#3d7d59'} />
-      ))}
+      <StylizedBranchingTree position={[-7, -0.1, -5]} scale={1.25} foliageColor="#2f6b4f" accentColor="#468f69" />
+      <StylizedBranchingTree position={[-5.5, -0.1, -10.5]} scale={1.4} foliageColor="#3d7d59" accentColor="#58a378" />
+      <StylizedBranchingTree position={[6, -0.1, -8]} scale={1.3} foliageColor="#2f6b4f" accentColor="#468f69" />
+      <StylizedBranchingTree position={[8, -0.1, -3.5]} scale={1.05} foliageColor="#b45309" accentColor="#d97706" />
+      <StylizedBranchingTree position={[-8.5, -0.1, -11.5]} scale={1.15} foliageColor="#be185d" accentColor="#f472b6" />
+      <NaturePropCluster position={[-4.2, 0, -4.5]} bushColor="#3d7d59" />
+      <NaturePropCluster position={[4.5, 0, -5.5]} bushColor="#3d7d59" />
+      <FlyingBirds count={7} color="#fef3c7" height={9} />
 
-      {/* High rock arch for telephoto target */}
       <FacetedRock position={[3.8, 2.2, -14]} scale={[2.6, 3.0, 2.2]} color="#57534e" />
       <pointLight position={[3.8, 4.8, -14]} color="#fde047" intensity={2.0} distance={10} />
-
       <FloatingMotes count={75} color="#fde047" spread={15} />
     </group>
   );
 }
 
-/** 5. Antik Portal Tapınağı (Reference #5 — Flash Map 1) */
+/** 5. Antik Portal Tapınağı (Flash Map 1) */
 function Map5AncientTemple({ flashActive }: { flashActive: boolean }) {
   return (
     <group>
@@ -412,7 +428,6 @@ function Map5AncientTemple({ flashActive }: { flashActive: boolean }) {
       <fog attach="fog" args={['#0c081c', 6, 34]} />
       <FacetedTerrain color={flashActive ? '#3f3459' : '#161126'} seed={5.3} amplitude={0.6} />
 
-      {/* Ancient stone portal */}
       <group position={[0, 0, -10]}>
         <mesh position={[-2.1, 2.1, 0]} castShadow>
           <boxGeometry args={[0.9, 4.2, 0.9]} />
@@ -428,14 +443,12 @@ function Map5AncientTemple({ flashActive }: { flashActive: boolean }) {
         </mesh>
         <mesh position={[0, 2.1, 0]}>
           <planeGeometry args={[3.2, 3.8]} />
-          <meshStandardMaterial color="#22d3ee" emissive="#06b6d4" emissiveIntensity={flashActive ? 1.8 : 0.7} />
+          <meshStandardMaterial color="#22d3ee" emissive="#06b6d4" emissiveIntensity={flashActive ? 2.2 : 1.0} toneMapped={false} />
         </mesh>
-        <pointLight position={[0, 2.2, 1.2]} color="#22d3ee" intensity={flashActive ? 2.6 : 1.0} distance={12} />
       </group>
 
-      {/* Purple trees & pink mushrooms */}
-      <FacetedPine position={[-6.5, 0, -7]} scale={1.1} foliageColor="#581c87" />
-      <FacetedPine position={[6.5, 0, -7.5]} scale={1.2} foliageColor="#4c1d95" />
+      <StylizedBranchingTree position={[-6.8, 0, -7]} scale={1.1} foliageColor="#581c87" accentColor="#7e22ce" />
+      <StylizedBranchingTree position={[6.8, 0, -7.5]} scale={1.15} foliageColor="#4c1d95" accentColor="#6d28d9" />
       <GlowingCrystal position={[-3.6, 0, -6.5]} color="#f472b6" scale={0.9} lightIntensity={flashActive ? 2.2 : 0.2} />
       <FloatingMotes count={40} color="#67e8f9" spread={13} />
     </group>
@@ -453,10 +466,9 @@ function Map6GlacierCoast({ flashActive }: { flashActive: boolean }) {
 
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.04, -12]}>
         <planeGeometry args={[90, 26]} />
-        <meshStandardMaterial color="#0284c7" emissive="#0369a1" emissiveIntensity={flashActive ? 0.45 : 0.12} roughness={0.18} />
+        <meshStandardMaterial color="#0284c7" emissive="#0369a1" emissiveIntensity={flashActive ? 0.65 : 0.15} roughness={0.18} />
       </mesh>
 
-      {/* Distant lighthouse */}
       <group position={[-8, 0, -18]}>
         <mesh position={[0, 3.5, 0]}>
           <cylinderGeometry args={[0.7, 1.1, 7, 8]} />
@@ -464,19 +476,20 @@ function Map6GlacierCoast({ flashActive }: { flashActive: boolean }) {
         </mesh>
         <mesh position={[0, 7.2, 0]}>
           <sphereGeometry args={[0.65, 8, 8]} />
-          <meshStandardMaterial color="#fef08a" emissive="#facc15" emissiveIntensity={2.0} />
+          <meshStandardMaterial color="#fef08a" emissive="#facc15" emissiveIntensity={2.2} toneMapped={false} />
         </mesh>
         <pointLight position={[0, 7.4, 0]} color="#fde047" intensity={2.5} distance={24} />
       </group>
 
       <GlowingCrystal position={[3.2, 0, -7.0]} color="#38bdf8" scale={1.1} lightIntensity={flashActive ? 2.2 : 0.2} />
       <FacetedRock position={[6.5, 1.4, -9]} scale={[2.5, 2.8, 2.2]} color="#334155" />
+      <FlyingBirds count={5} color="#bae6fd" height={9.5} />
       <FloatingMotes count={45} color="#bae6fd" spread={14} />
     </group>
   );
 }
 
-/** 7. Yağmurlu Gece Şehri (X-Ray Map 1 — Truly opaque vault!) */
+/** 7. Yağmurlu Gece Şehri (X-Ray Map 1) */
 function Map7NightCity({ xrayActive }: { xrayActive: boolean }) {
   const buildings = useMemo(
     () => [
@@ -502,7 +515,6 @@ function Map7NightCity({ xrayActive }: { xrayActive: boolean }) {
             <boxGeometry args={[w, h, w]} />
             <meshStandardMaterial color="#111827" roughness={0.8} flatShading />
           </mesh>
-          {/* Warm tiny windows */}
           {[-1.2, 0, 1.2].map((wx, wi) =>
             [0.2, 0.4, 0.6, 0.8].map((ry, ri) => (
               <mesh key={`${wi}-${ri}`} position={[wx, -h / 2 + h * ry, w / 2 + 0.04]}>
@@ -510,7 +522,8 @@ function Map7NightCity({ xrayActive }: { xrayActive: boolean }) {
                 <meshStandardMaterial
                   color={ri % 2 === 0 ? '#fde68a' : '#7dd3fc'}
                   emissive={ri % 2 === 0 ? '#f59e0b' : '#38bdf8'}
-                  emissiveIntensity={1.4}
+                  emissiveIntensity={1.6}
+                  toneMapped={false}
                 />
               </mesh>
             )),
@@ -518,7 +531,6 @@ function Map7NightCity({ xrayActive }: { xrayActive: boolean }) {
         </group>
       ))}
 
-      {/* Sealed metal vault: COMPLETELY OPAQUE until X-Ray is enabled! */}
       <mesh position={[0, 1.6, -6.5]} castShadow>
         <boxGeometry args={[3.2, 2.8, 2.6]} />
         <meshStandardMaterial
@@ -535,13 +547,11 @@ function Map7NightCity({ xrayActive }: { xrayActive: boolean }) {
   );
 }
 
-/** 8. Gün Batımı Rüzgar Tepeleri (X-Ray Map 2 — Sealed windmill chamber!) */
+/** 8. Gün Batımı Rüzgar Tepeleri (X-Ray Map 2) */
 function Map8SunsetHills({ xrayActive }: { xrayActive: boolean }) {
   const bladesRef = useRef<THREE.Group>(null);
   useFrame(({ clock }) => {
-    if (bladesRef.current) {
-      bladesRef.current.rotation.z = clock.getElapsedTime() * 0.45;
-    }
+    if (bladesRef.current) bladesRef.current.rotation.z = clock.getElapsedTime() * 0.45;
   });
 
   return (
@@ -550,13 +560,15 @@ function Map8SunsetHills({ xrayActive }: { xrayActive: boolean }) {
       <fog attach="fog" args={['#b45309', 12, 52]} />
       <FacetedTerrain color="#65a30d" seed={8.4} amplitude={1.0} />
 
-      {/* Glowing sunset orb */}
       <mesh position={[12, 9, -38]}>
         <sphereGeometry args={[5.5, 20, 20]} />
         <meshBasicMaterial color="#fef08a" />
       </mesh>
 
-      {/* Windmill silhouette in background */}
+      <StylizedBranchingTree position={[-7, 0, -9]} scale={1.15} foliageColor="#d97706" accentColor="#f59e0b" />
+      <StylizedBranchingTree position={[8, 0, -11]} scale={1.0} foliageColor="#b45309" accentColor="#fbbf24" />
+      <FlyingBirds count={6} color="#451a03" height={8} />
+
       <group position={[6.5, 0, -16]}>
         <mesh position={[0, 4.5, 0]}>
           <cylinderGeometry args={[1.0, 1.8, 9, 8]} />
@@ -572,7 +584,6 @@ function Map8SunsetHills({ xrayActive }: { xrayActive: boolean }) {
         </group>
       </group>
 
-      {/* Sealed stone chamber hiding the CMOS sensor until X-Ray */}
       <mesh position={[-2.5, 1.8, -6.5]} castShadow>
         <boxGeometry args={[3.0, 2.8, 2.6]} />
         <meshStandardMaterial
@@ -583,7 +594,6 @@ function Map8SunsetHills({ xrayActive }: { xrayActive: boolean }) {
           depthWrite={!xrayActive}
         />
       </mesh>
-
       <FloatingMotes count={50} color="#fef08a" spread={15} />
     </group>
   );
@@ -597,7 +607,6 @@ function Map9SunkenRuins() {
       <fog attach="fog" args={['#0d5c57', 8, 42]} />
       <FacetedTerrain color="#115e59" seed={9.1} amplitude={0.7} />
 
-      {/* Bioluminescent coral arches */}
       <group position={[0, 0, -10]}>
         <mesh position={[-3.2, 2.2, 0]}>
           <cylinderGeometry args={[0.5, 0.7, 4.5, 7]} />
@@ -624,9 +633,7 @@ function Map9SunkenRuins() {
 function Map10CosmicObservatory() {
   const ringRef = useRef<THREE.Mesh>(null);
   useFrame(({ clock }) => {
-    if (ringRef.current) {
-      ringRef.current.rotation.z = clock.getElapsedTime() * 0.25;
-    }
+    if (ringRef.current) ringRef.current.rotation.z = clock.getElapsedTime() * 0.25;
   });
 
   return (
@@ -636,15 +643,14 @@ function Map10CosmicObservatory() {
       <Stars radius={65} depth={35} count={1400} factor={4} fade />
       <FacetedTerrain color="#1a1233" seed={10.5} amplitude={0.5} />
 
-      {/* Ringed planet */}
       <group position={[-8, 9.5, -24]}>
         <mesh>
           <icosahedronGeometry args={[3.8, 1]} />
-          <meshStandardMaterial color="#a855f7" emissive="#6b21a8" emissiveIntensity={0.7} flatShading />
+          <meshStandardMaterial color="#a855f7" emissive="#6b21a8" emissiveIntensity={0.85} flatShading />
         </mesh>
         <mesh ref={ringRef} rotation={[1.15, 0.25, 0]}>
           <torusGeometry args={[5.8, 0.24, 8, 40]} />
-          <meshStandardMaterial color="#f472b6" emissive="#ec4899" emissiveIntensity={0.8} flatShading />
+          <meshStandardMaterial color="#f472b6" emissive="#ec4899" emissiveIntensity={1.2} toneMapped={false} flatShading />
         </mesh>
         <pointLight position={[2, 0, 4]} color="#e879f9" intensity={2.4} distance={30} />
       </group>

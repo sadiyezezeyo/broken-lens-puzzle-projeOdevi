@@ -9,7 +9,7 @@ import { CameraPartModel } from './CameraPartModels';
 import { RepairTable } from './RepairTable';
 import { HeldPolaroidCamera } from './HeldPolaroidCamera';
 import { CollectibleModel } from './CollectibleModel';
-import { playShutterSound, playTeleportSound } from '../utils/soundEffects';
+import { playFootstepSound, playShutterSound, playTeleportSound, updateWaterAmbience } from '../utils/soundEffects';
 
 export interface TeleportNode {
   name: string;
@@ -198,6 +198,7 @@ function SceneContent({
     if (movingNow !== isMoving) setIsMoving(movingNow);
 
     if (movingNow) {
+      playFootstepSound();
       const speed = 4.6 * delta;
       forwardVec.current.set(-Math.sin(yawRef.current), 0, -Math.cos(yawRef.current)).normalize();
       rightVec.current.set(Math.cos(yawRef.current), 0, -Math.sin(yawRef.current)).normalize();
@@ -207,6 +208,23 @@ function SceneContent({
       camera.position.x = THREE.MathUtils.clamp(camera.position.x, -9.5, 9.5);
       camera.position.z = THREE.MathUtils.clamp(camera.position.z, -2.5, 9.5);
       camera.position.y = 1.6;
+    }
+
+    // Distance-based water ambience for lake/river/coast maps
+    const waterCoords: Record<number, [number, number]> = {
+      1: [0, -5.5],
+      2: [0, -4.0],
+      3: [0, -7.0],
+      4: [0, -6.0],
+      6: [0, -12.0],
+      9: [0, -6.0],
+    };
+    const wc = waterCoords[map.orderIndex];
+    if (wc) {
+      const dist = Math.hypot(camera.position.x - wc[0], camera.position.z - wc[1]);
+      updateWaterAmbience(dist);
+    } else {
+      updateWaterAmbience(null);
     }
 
     // Target animation for Exposure/Timing maps (9 & 10)
@@ -219,6 +237,11 @@ function SceneContent({
       targetRef.current.rotation.y = t * 0.7;
     }
   });
+
+  // Stop water ambience when leaving scene
+  useEffect(() => {
+    return () => updateWaterAmbience(null);
+  }, []);
 
   // Capture photo
   useEffect(() => {
