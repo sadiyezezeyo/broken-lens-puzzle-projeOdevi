@@ -12,6 +12,8 @@ public class AppDbContext : IdentityDbContext
     public DbSet<CameraPart> CameraParts => Set<CameraPart>();
     public DbSet<PlayerProgress> PlayerProgresses => Set<PlayerProgress>();
     public DbSet<PhotoLog> PhotoLogs => Set<PhotoLog>();
+    public DbSet<CollectibleItem> CollectibleItems => Set<CollectibleItem>();
+    public DbSet<UserCollectible> UserCollectibles => Set<UserCollectible>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -42,6 +44,26 @@ public class AppDbContext : IdentityDbContext
         builder.Entity<PhotoLog>(entity =>
         {
             entity.HasKey(p => p.Id);
+        });
+
+        builder.Entity<CollectibleItem>(entity =>
+        {
+            entity.HasKey(c => c.Id);
+            entity.Property(c => c.Name).IsRequired().HasMaxLength(100);
+            entity.HasOne(c => c.Map)
+                  .WithMany()
+                  .HasForeignKey(c => c.MapId)
+                  .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        builder.Entity<UserCollectible>(entity =>
+        {
+            entity.HasKey(uc => uc.Id);
+            entity.HasIndex(uc => new { uc.UserId, uc.CollectibleItemId }).IsUnique();
+            entity.HasOne(uc => uc.CollectibleItem)
+                  .WithMany()
+                  .HasForeignKey(uc => uc.CollectibleItemId)
+                  .OnDelete(DeleteBehavior.Cascade);
         });
     }
 }

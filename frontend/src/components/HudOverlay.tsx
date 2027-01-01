@@ -1,117 +1,191 @@
-import { Camera, ZoomIn, Zap, Eye, Compass, Map as MapIcon, LogOut } from 'lucide-react';
+import {
+  Backpack,
+  Camera,
+  Eye,
+  Focus,
+  LogOut,
+  Map as MapIcon,
+  RotateCw,
+  Settings,
+  Sparkles,
+  Zap,
+  ZoomIn,
+} from 'lucide-react';
 import type { CameraAbility, MapDto } from '../api/client';
+import { MobileJoystick } from './MobileJoystick';
 
 interface HudOverlayProps {
-  currentMap: MapDto;
+  map: MapDto;
   activeAbility: CameraAbility;
   unlockedAbilities: CameraAbility[];
-  currentNodeName: string;
   onSelectAbility: (ability: CameraAbility) => void;
   onCapture: () => void;
-  onOpenMapMenu: () => void;
+  onBackToMaps: () => void;
   onLogout: () => void;
+  onOpenSettings: () => void;
+  onOpenCollectibles: () => void;
+  onToggleLandscape: () => void;
+  onJoystickChange: (vec: { x: number; y: number }) => void;
+  nodeName: string;
+  hudScale: number;
+  collectibleNotice: string | null;
+  collectibleCountText: string;
 }
 
-const ABILITY_META: Record<CameraAbility, { label: string; icon: typeof Camera }> = {
-  1: { label: 'Odak', icon: Camera },
-  2: { label: 'Zoom', icon: ZoomIn },
-  3: { label: 'Flaş', icon: Zap },
-  4: { label: 'X-Ray', icon: Eye },
-  5: { label: 'Pozlama', icon: Compass },
-};
+const ABILITIES: { id: CameraAbility; label: string; icon: typeof Camera }[] = [
+  { id: 1, label: 'Odak', icon: Focus },
+  { id: 2, label: 'Zoom', icon: ZoomIn },
+  { id: 3, label: 'Flaş', icon: Zap },
+  { id: 4, label: 'X-Ray', icon: Eye },
+  { id: 5, label: 'Pozlama', icon: Sparkles },
+];
 
 export function HudOverlay({
-  currentMap,
+  map,
   activeAbility,
   unlockedAbilities,
-  currentNodeName,
   onSelectAbility,
   onCapture,
-  onOpenMapMenu,
+  onBackToMaps,
   onLogout,
+  onOpenSettings,
+  onOpenCollectibles,
+  onToggleLandscape,
+  onJoystickChange,
+  nodeName,
+  hudScale,
+  collectibleNotice,
+  collectibleCountText,
 }: HudOverlayProps) {
   return (
-    <div className="pointer-events-none fixed inset-0 z-20 flex flex-col justify-between p-3 sm:p-5">
-      {/* Üst Görev Kutusu & Menü Butonları */}
+    <div className="pointer-events-none fixed inset-0 z-10 flex flex-col justify-between p-3 sm:p-5">
+      {/* Top Bar */}
       <div className="flex items-start justify-between gap-2">
-        <div className="pointer-events-auto max-w-[260px] rounded-xl border-4 border-black bg-amber-50 px-3.5 py-2.5 text-zinc-950 shadow-[4px_4px_0px_#000] sm:max-w-xs">
-          <div className="inline-block rounded border-2 border-black bg-amber-400 px-2 py-0.5 text-[10px] font-black uppercase tracking-wider text-black">
-            BÖLÜM {currentMap.orderIndex}
+        <div className="pointer-events-auto max-w-xs rounded-2xl border border-white/15 bg-slate-900/75 px-3.5 py-2.5 text-slate-100 backdrop-blur-md shadow-xl sm:max-w-sm">
+          <div className="flex items-center gap-2">
+            <span className="rounded-md bg-amber-400/20 px-2 py-0.5 text-[10px] font-bold uppercase text-amber-300">
+              Bölüm {map.orderIndex}
+            </span>
+            <span className="text-[11px] text-slate-400">{nodeName}</span>
           </div>
-          <div className="mt-1 text-xs font-black uppercase tracking-tight sm:text-sm">
-            {currentMap.name}
-          </div>
-          <p className="mt-0.5 text-[11px] font-medium leading-snug text-zinc-700 sm:text-xs">
-            {currentMap.description}
-          </p>
-          <div className="mt-1.5 text-[11px] font-bold text-zinc-600">
-            Konum: <span className="font-black text-zinc-950">{currentNodeName}</span>
-          </div>
+          <h2 className="mt-1 text-xs font-bold sm:text-sm">{map.name}</h2>
+          <p className="mt-0.5 text-[11px] leading-snug text-slate-300">{map.description}</p>
         </div>
 
-        <div className="pointer-events-auto flex gap-2">
+        <div className="pointer-events-auto flex flex-wrap items-center justify-end gap-1.5">
           <button
-            onClick={onOpenMapMenu}
-            className="flex min-h-[44px] items-center gap-1.5 rounded-xl border-3 border-black bg-amber-50 px-3 text-xs font-black text-zinc-950 shadow-[3px_3px_0px_#000] transition hover:bg-amber-200 active:translate-x-[1px] active:translate-y-[1px]"
+            onClick={onOpenCollectibles}
+            className="flex items-center gap-1 rounded-xl border border-amber-300/30 bg-slate-900/80 px-2.5 py-2 text-xs font-semibold text-amber-200 backdrop-blur-md hover:bg-slate-800"
+            title="Koleksiyon Çantası"
           >
-            <MapIcon className="h-4 w-4 text-orange-600" />
-            <span className="hidden sm:inline">Haritalar</span>
+            <Backpack className="h-4 w-4" />
+            <span className="hidden sm:inline">{collectibleCountText}</span>
+          </button>
+          <button
+            onClick={onToggleLandscape}
+            className="flex items-center gap-1 rounded-xl border border-sky-400/30 bg-slate-900/80 p-2 text-sky-200 backdrop-blur-md hover:bg-slate-800 sm:hidden"
+            title="Ekranı Döndür"
+          >
+            <RotateCw className="h-4 w-4" />
+          </button>
+          <button
+            onClick={onOpenSettings}
+            className="rounded-xl border border-white/15 bg-slate-900/80 p-2 text-slate-200 backdrop-blur-md hover:bg-slate-800"
+            title="Ayarlar"
+          >
+            <Settings className="h-4 w-4" />
+          </button>
+          <button
+            onClick={onBackToMaps}
+            className="flex items-center gap-1.5 rounded-xl border border-white/15 bg-slate-900/80 px-3 py-2 text-xs font-semibold text-slate-100 backdrop-blur-md hover:bg-slate-800"
+          >
+            <MapIcon className="h-4 w-4 text-amber-300" />
+            <span className="hidden sm:inline">Harita</span>
           </button>
           <button
             onClick={onLogout}
-            aria-label="Çıkış Yap"
-            className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border-3 border-black bg-rose-500 text-white shadow-[3px_3px_0px_#000] transition hover:bg-rose-400 active:translate-x-[1px] active:translate-y-[1px]"
+            className="rounded-xl border border-rose-400/30 bg-rose-500/20 p-2 text-rose-200 backdrop-blur-md hover:bg-rose-500/30"
+            title="Çıkış Yap"
           >
             <LogOut className="h-4 w-4" />
           </button>
         </div>
       </div>
 
-      {/* Merkez Çizgi Roman Vizör Nişangahı */}
-      <div className="flex items-center justify-center">
-        <div className="relative h-24 w-24 sm:h-32 sm:w-32">
-          <div className="absolute left-0 top-0 h-5 w-5 border-l-4 border-t-4 border-black drop-shadow-[0_0_2px_rgba(255,255,255,0.9)]" />
-          <div className="absolute right-0 top-0 h-5 w-5 border-r-4 border-t-4 border-black drop-shadow-[0_0_2px_rgba(255,255,255,0.9)]" />
-          <div className="absolute bottom-0 left-0 h-5 w-5 border-b-4 border-l-4 border-black drop-shadow-[0_0_2px_rgba(255,255,255,0.9)]" />
-          <div className="absolute bottom-0 right-0 h-5 w-5 border-b-4 border-r-4 border-black drop-shadow-[0_0_2px_rgba(255,255,255,0.9)]" />
-          <div className="absolute left-1/2 top-1/2 h-2.5 w-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-black bg-amber-400" />
+      {/* Collectible Notification Toast */}
+      {collectibleNotice && (
+        <div className="mx-auto rounded-2xl border border-amber-300/50 bg-slate-900/90 px-4 py-2 text-center text-xs font-bold text-amber-200 shadow-xl backdrop-blur-md">
+          ✨ {collectibleNotice}
+        </div>
+      )}
+
+      {/* Center Viewfinder Reticle */}
+      <div className="pointer-events-none fixed inset-0 flex items-center justify-center">
+        <div
+          className={`relative transition-all duration-200 ${
+            activeAbility === 2
+              ? 'h-48 w-48 sm:h-60 sm:w-60'
+              : activeAbility === 4
+                ? 'h-40 w-40 sm:h-52 sm:w-52'
+                : 'h-32 w-32 sm:h-40 sm:w-40'
+          }`}
+        >
+          <div className="absolute left-0 top-0 h-5 w-5 rounded-tl-md border-l-2 border-t-2 border-white/80" />
+          <div className="absolute right-0 top-0 h-5 w-5 rounded-tr-md border-r-2 border-t-2 border-white/80" />
+          <div className="absolute bottom-0 left-0 h-5 w-5 rounded-bl-md border-b-2 border-l-2 border-white/80" />
+          <div className="absolute bottom-0 right-0 h-5 w-5 rounded-br-md border-b-2 border-r-2 border-white/80" />
+          <div className="absolute left-1/2 top-1/2 h-1.5 w-1.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-amber-400 shadow" />
         </div>
       </div>
 
-      {/* Alt Yetenek Çubuğu & Deklanşör */}
-      <div className="flex flex-col items-center gap-2.5">
-        <div className="pointer-events-auto flex max-w-full flex-wrap items-center justify-center gap-1.5 rounded-2xl border-4 border-black bg-amber-50 p-1.5 shadow-[4px_4px_0px_#000] sm:gap-2 sm:p-2">
-          {([1, 2, 3, 4, 5] as CameraAbility[]).map((ab) => {
-            const unlocked = unlockedAbilities.includes(ab);
-            const active = activeAbility === ab;
-            const Icon = ABILITY_META[ab].icon;
-            return (
-              <button
-                key={ab}
-                disabled={!unlocked}
-                onClick={() => onSelectAbility(ab)}
-                className={`flex min-h-[44px] items-center gap-1.5 rounded-xl border-2 px-2.5 text-xs font-black transition sm:px-3 ${
-                  active
-                    ? 'border-black bg-amber-400 text-zinc-950 shadow-[2px_2px_0px_#000]'
-                    : unlocked
-                      ? 'border-black bg-white text-zinc-900 hover:bg-amber-100'
-                      : 'cursor-not-allowed border-zinc-300 bg-zinc-200 text-zinc-400'
-                }`}
-              >
-                <Icon className="h-4 w-4 shrink-0" />
-                <span>{ABILITY_META[ab].label}</span>
-              </button>
-            );
-          })}
+      {/* Bottom Controls: Mobile Joystick (left) + Abilities & Shutter (center) */}
+      <div className="flex items-end justify-between gap-2 pb-1">
+        <div className="pointer-events-auto sm:hidden">
+          <MobileJoystick onChange={onJoystickChange} scale={hudScale} />
+        </div>
+        <div className="hidden text-[11px] text-slate-300/80 sm:block">
+          <span className="rounded-lg border border-white/10 bg-slate-900/65 px-2.5 py-1 backdrop-blur-sm">
+            WASD: Yürü · Sürükle: Bak · Mavi Halka: Işınlan
+          </span>
         </div>
 
-        <button
-          onClick={onCapture}
-          className="pointer-events-auto flex min-h-[52px] items-center justify-center gap-2 rounded-full border-4 border-black bg-amber-400 px-6 py-2.5 text-sm font-black uppercase tracking-wide text-zinc-950 shadow-[4px_4px_0px_#000] transition hover:bg-amber-300 active:translate-x-[2px] active:translate-y-[2px] active:shadow-[2px_2px_0px_#000]"
+        <div
+          style={{ transform: `scale(${hudScale})`, transformOrigin: 'bottom center' }}
+          className="pointer-events-auto flex flex-col items-center gap-2"
         >
-          <Camera className="h-5 w-5" />
-          <span>KLİK! Fotoğraf Çek</span>
-        </button>
+          <div className="flex flex-wrap justify-center gap-1 rounded-2xl border border-white/15 bg-slate-900/80 p-1.5 backdrop-blur-md">
+            {ABILITIES.map(({ id, label, icon: Icon }) => {
+              const unlocked = unlockedAbilities.includes(id);
+              const active = activeAbility === id;
+              return (
+                <button
+                  key={id}
+                  disabled={!unlocked}
+                  onClick={() => onSelectAbility(id)}
+                  className={`flex items-center gap-1 rounded-xl px-2.5 py-1.5 text-[11px] font-bold transition ${
+                    active
+                      ? 'bg-amber-400 text-slate-950 shadow'
+                      : unlocked
+                        ? 'text-slate-200 hover:bg-white/10'
+                        : 'cursor-not-allowed text-slate-600'
+                  }`}
+                >
+                  <Icon className="h-3.5 w-3.5" />
+                  <span className="hidden sm:inline">{label}</span>
+                </button>
+              );
+            })}
+          </div>
+
+          <button
+            onClick={onCapture}
+            className="flex items-center gap-2 rounded-full border border-amber-200/40 bg-amber-400 px-6 py-2.5 text-xs font-extrabold text-slate-950 shadow-xl transition active:scale-95 hover:bg-amber-300 sm:text-sm"
+          >
+            <Camera className="h-4 w-4" /> Fotoğraf Çek
+          </button>
+        </div>
+
+        <div className="hidden w-24 sm:block" />
       </div>
     </div>
   );

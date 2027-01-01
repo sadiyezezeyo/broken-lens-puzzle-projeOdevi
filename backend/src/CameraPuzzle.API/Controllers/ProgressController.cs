@@ -66,4 +66,24 @@ public class ProgressController : ControllerBase
         await _progressService.ResetProgressAsync(userId, ct);
         return Ok(new { reset = true });
     }
+
+    [HttpGet("collectibles")]
+    [Authorize]
+    public async Task<ActionResult<List<CollectibleItemDto>>> GetCollectibles(CancellationToken ct)
+    {
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (string.IsNullOrEmpty(userId)) return Unauthorized();
+
+        return Ok(await _progressService.GetCollectiblesAsync(userId, ct));
+    }
+
+    [HttpPost("collectibles/{collectibleId:int}")]
+    [Authorize]
+    public async Task<ActionResult<CollectibleItemDto>> CollectItem(int collectibleId, CancellationToken ct)
+    {
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (string.IsNullOrEmpty(userId)) return Unauthorized();
+
+        return Ok(await _progressService.CollectItemAsync(userId, collectibleId, ct));
+    }
 }

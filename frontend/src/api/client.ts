@@ -39,6 +39,27 @@ export interface PlayerProgressDto {
   updatedAtUtc: string;
 }
 
+export interface CollectibleItemDto {
+  id: number;
+  mapId: number;
+  mapName: string;
+  name: string;
+  description: string;
+  category: string;
+  iconKey: string;
+  posX: number;
+  posY: number;
+  posZ: number;
+  isFound: boolean;
+}
+
+export interface LeaderboardEntryDto {
+  userEmail: string;
+  completedMaps: number;
+  totalScore: number;
+  totalSeconds: number;
+}
+
 function getHeaders(): HeadersInit {
   const token = localStorage.getItem('cp_token');
   return {
@@ -111,4 +132,25 @@ export async function resetProgress(): Promise<void> {
     headers: getHeaders(),
   });
   if (!res.ok) throw new Error('İlerleme sıfırlanamadı');
+}
+
+export async function fetchCollectibles(): Promise<CollectibleItemDto[]> {
+  const res = await fetch(`${API_BASE}/progress/collectibles`, { headers: getHeaders() });
+  if (!res.ok) return [];
+  return res.json();
+}
+
+export async function collectItem(collectibleId: number): Promise<CollectibleItemDto> {
+  const res = await fetch(`${API_BASE}/progress/collectibles/${collectibleId}`, {
+    method: 'POST',
+    headers: getHeaders(),
+  });
+  if (!res.ok) throw new Error('Koleksiyon kaydedilemedi');
+  return res.json();
+}
+
+export async function fetchLeaderboard(): Promise<LeaderboardEntryDto[]> {
+  const res = await fetch(`${API_BASE}/progress/leaderboard`);
+  if (!res.ok) return [];
+  return res.json();
 }

@@ -127,8 +127,75 @@ public class ProgressService : IProgressService
             .Where(l => l.UserId == userId)
             .ToListAsync(ct);
 
+        var collectibles = await _context.UserCollectibles
+            .Where(uc => uc.UserId == userId)
+            .ToListAsync(ct);
+
         _context.PlayerProgresses.RemoveRange(progresses);
         _context.PhotoLogs.RemoveRange(logs);
+        _context.UserCollectibles.RemoveRange(collectibles);
         await _context.SaveChangesAsync(ct);
+    }
+
+    public async Task<List<CollectibleItemDto>> GetCollectiblesAsync(string userId, CancellationToken ct = default)
+    {
+        var foundIds = await _context.UserCollectibles
+            .Where(uc => uc.UserId == userId)
+            .Select(uc => uc.CollectibleItemId)
+            .ToListAsync(ct);
+
+        var foundSet = foundIds.ToHashSet();
+
+        return await _context.CollectibleItems
+            .Include(c => c.Map)
+            .OrderBy(c => c.Map != null ? c.Map.OrderIndex : c.MapId)
+            .Select(c => new CollectibleItemDto(
+                c.Id,
+                c.MapId,
+                c.Map != null ? c.Map.Name : string.Empty,
+                c.Name,
+                c.Description,
+                c.Category,
+                c.IconKey,
+                c.PosX,
+                c.PosY,
+                c.PosZ,
+                foundSet.Contains(c.Id)))
+            .ToListAsync(ct);
+    }
+
+    public async Task<CollectibleItemDto> CollectItemAsync(string userId, int collectibleId, CancellationToken ct = default)
+    {
+        var item = await _context.CollectibleItems
+            .Include(c => c.Map)
+            .FirstOrDefaultAsync(c => c.Id == collectibleId, ct)
+            ?? throw new KeyNotFoundException($"Collectible {collectibleId} not found.");
+
+        var exists = await _context.UserCollectibles
+            .AnyAsync(uc => uc.UserId == userId && uc.CollectibleItemId == collectibleId, ct);
+
+        if (!exists)
+        {
+            _context.UserCollectibles.Add(new UserCollectible
+            {
+                UserId = userId,
+                CollectibleItemId = collectibleId,
+                FoundAtUtc = DateTime.UtcNow
+            });
+            await _context.SaveChangesAsync(ct);
+        }
+
+        return new CollectibleItemDto(
+            item.Id,
+            item.MapId,
+            item.Map != null ? item.Map.Name : string.Empty,
+            item.Name,
+            item.Description,
+            item.Category,
+            item.IconKey,
+            item.PosX,
+            item.PosY,
+            item.PosZ,
+            true);
     }
 }

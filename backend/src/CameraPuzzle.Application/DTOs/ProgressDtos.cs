@@ -15,3 +15,16 @@ public record PlayerProgressDto(
     DateTime UpdatedAtUtc);
 
 public record LeaderboardEntryDto(string UserEmail, int CompletedMaps, int TotalScore, double TotalSeconds);
+
+public record CollectibleItemDto(
+    int Id,
+    int MapId,
+    string MapName,
+    string Name,
+    string Description,
+    string Category,
+    string IconKey,
+    float PosX,
+    float PosY,
+    float PosZ,
+    bool IsFound);

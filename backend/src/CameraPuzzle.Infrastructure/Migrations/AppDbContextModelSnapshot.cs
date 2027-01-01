@@ -15,7 +15,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261225160601_InitialCreate";
+    public override string LastMigrationId => "20270101133556_AddCollectiblesAndTenMaps";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -54,6 +54,48 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.HasIndex("MapId");
 
                 b.ToTable("CameraParts");
+            });
+
+        modelBuilder.Entity("CameraPuzzle.Domain.Entities.CollectibleItem", b =>
+            {
+                b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("INTEGER");
+
+                b.Property<string>("Category")
+                    .IsRequired()
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("Description")
+                    .IsRequired()
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("IconKey")
+                    .IsRequired()
+                    .HasColumnType("TEXT");
+
+                b.Property<int>("MapId")
+                    .HasColumnType("INTEGER");
+
+                b.Property<string>("Name")
+                    .IsRequired()
+                    .HasMaxLength(100)
+                    .HasColumnType("TEXT");
+
+                b.Property<float>("PosX")
+                    .HasColumnType("REAL");
+
+                b.Property<float>("PosY")
+                    .HasColumnType("REAL");
+
+                b.Property<float>("PosZ")
+                    .HasColumnType("REAL");
+
+                b.HasKey("Id");
+
+                b.HasIndex("MapId");
+
+                b.ToTable("CollectibleItems");
             });
 
         modelBuilder.Entity("CameraPuzzle.Domain.Entities.Map", b =>
@@ -149,6 +191,32 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .IsUnique();
 
                 b.ToTable("PlayerProgresses");
+            });
+
+        modelBuilder.Entity("CameraPuzzle.Domain.Entities.UserCollectible", b =>
+            {
+                b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("INTEGER");
+
+                b.Property<int>("CollectibleItemId")
+                    .HasColumnType("INTEGER");
+
+                b.Property<DateTime>("FoundAtUtc")
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("UserId")
+                    .IsRequired()
+                    .HasColumnType("TEXT");
+
+                b.HasKey("Id");
+
+                b.HasIndex("CollectibleItemId");
+
+                b.HasIndex("UserId", "CollectibleItemId")
+                    .IsUnique();
+
+                b.ToTable("UserCollectibles");
             });
 
         modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRole", b =>
@@ -354,6 +422,17 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.Navigation("Map");
             });
 
+        modelBuilder.Entity("CameraPuzzle.Domain.Entities.CollectibleItem", b =>
+            {
+                b.HasOne("CameraPuzzle.Domain.Entities.Map", "Map")
+                    .WithMany()
+                    .HasForeignKey("MapId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.Navigation("Map");
+            });
+
         modelBuilder.Entity("CameraPuzzle.Domain.Entities.PlayerProgress", b =>
             {
                 b.HasOne("CameraPuzzle.Domain.Entities.Map", "Map")
@@ -363,6 +442,17 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .IsRequired();
 
                 b.Navigation("Map");
+            });
+
+        modelBuilder.Entity("CameraPuzzle.Domain.Entities.UserCollectible", b =>
+            {
+                b.HasOne("CameraPuzzle.Domain.Entities.CollectibleItem", "CollectibleItem")
+                    .WithMany()
+                    .HasForeignKey("CollectibleItemId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.Navigation("CollectibleItem");
             });
 
         modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<string>", b =>

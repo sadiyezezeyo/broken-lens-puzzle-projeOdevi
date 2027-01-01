@@ -48,9 +48,31 @@ erDiagram
         datetime CapturedAtUtc
     }
 
+    CollectibleItems {
+        int Id PK
+        int MapId FK
+        string Name
+        string Description
+        string Category
+        string IconKey
+        float PosX
+        float PosY
+        float PosZ
+    }
+
+    UserCollectibles {
+        int Id PK
+        string UserId FK
+        int CollectibleItemId FK
+        datetime FoundAtUtc
+    }
+
     Maps ||--o{ CameraParts : "contains"
     Maps ||--o{ PlayerProgresses : "tracks"
     Maps ||--o{ PhotoLogs : "records"
+    Maps ||--o{ CollectibleItems : "hides"
+    CollectibleItems ||--o{ UserCollectibles : "collected_as"
     AspNetUsers ||--o{ PlayerProgresses : "has"
     AspNetUsers ||--o{ PhotoLogs : "captures"
+    AspNetUsers ||--o{ UserCollectibles : "owns"
 ```

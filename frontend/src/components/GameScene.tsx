@@ -1,43 +1,25 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
-import { Outlines } from '@react-three/drei';
 import * as THREE from 'three';
-import type { CameraAbility, MapDto } from '../api/client';
+import type { CameraAbility, CollectibleItemDto, MapDto } from '../api/client';
 import { checkPartInPhoto, type DetectionResult } from '../utils/photoDetection';
 import { MapEnvironment } from './MapEnvironments';
 import { CameraPartModel } from './CameraPartModels';
 import { RepairTable } from './RepairTable';
+import { HeldPolaroidCamera } from './HeldPolaroidCamera';
+import { CollectibleModel } from './CollectibleModel';
 import { playShutterSound, playTeleportSound } from '../utils/soundEffects';
-import { getToonGradientMap } from '../utils/toonMaterials';
 
 export interface TeleportNode {
   name: string;
   position: [number, number, number];
 }
 
-const MAP_NODES: Record<number, TeleportNode[]> = {
-  1: [
-    { name: 'Başlangıç Noktası', position: [0, 1.6, 5] },
-    { name: 'Sağ Avlu', position: [4.5, 1.6, 2] },
-    { name: 'Sol Avlu', position: [-4, 1.6, 1] },
-  ],
-  2: [
-    { name: 'Kule Önü', position: [0, 1.6, 6] },
-    { name: 'Uzak Teras', position: [4, 1.6, 4] },
-  ],
-  3: [
-    { name: 'Mahzen Girişi', position: [0, 1.6, 5] },
-    { name: 'Taş Sütun Yanı', position: [-3.5, 1.6, 1] },
-  ],
-  4: [
-    { name: 'Lab Girişi', position: [0, 1.6, 5] },
-    { name: 'Gözlem Kabini Önü', position: [3, 1.6, 1] },
-  ],
-  5: [
-    { name: 'Gözlemevi Merkezi', position: [0, 1.6, 5] },
-    { name: 'Yörünge Terası', position: [0, 2.0, 2] },
-  ],
-};
+const DEFAULT_NODES: TeleportNode[] = [
+  { name: 'Başlangıç Noktası', position: [0, 1.6, 5] },
+  { name: 'Sağ Patika', position: [4.2, 1.6, 2] },
+  { name: 'Sol Patika', position: [-4.2, 1.6, 1.5] },
+];
 
 function GlowingTeleportNode({
   node,
@@ -53,20 +35,16 @@ function GlowingTeleportNode({
 
   useFrame(({ clock }) => {
     const t = clock.getElapsedTime();
-    const pulse = 1 + Math.sin(t * 3.2) * 0.14;
-    if (ringRef.current) {
-      ringRef.current.scale.set(pulse, pulse, 1);
-    }
-    if (beamRef.current) {
-      beamRef.current.rotation.y = t * 0.8;
-    }
+    const pulse = 1 + Math.sin(t * 3.0) * 0.12;
+    if (ringRef.current) ringRef.current.scale.set(pulse, pulse, 1);
+    if (beamRef.current) beamRef.current.rotation.y = t * 0.7;
   });
 
-  const color = isCurrent ? '#10b981' : '#38bdf8';
+  const color = isCurrent ? '#34d399' : '#38bdf8';
 
   return (
     <group
-      position={[node.position[0], 0.08, node.position[2]]}
+      position={[node.position[0], 0.06, node.position[2]]}
       onClick={(e) => {
         e.stopPropagation();
         if (!isCurrent) {
@@ -75,36 +53,21 @@ function GlowingTeleportNode({
         }
       }}
     >
-      <mesh ref={ringRef} rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.02, 0]}>
-        <ringGeometry args={[0.52, 0.72, 28]} />
-        <meshStandardMaterial
-          color={color}
-          emissive={color}
-          emissiveIntensity={0.9}
-          transparent
-          opacity={0.78}
-        />
-      </mesh>
-      <mesh position={[0, 0.04, 0]}>
-        <cylinderGeometry args={[0.45, 0.45, 0.06, 24]} />
-        <meshStandardMaterial
-          color={color}
-          emissive={color}
-          emissiveIntensity={0.6}
-          transparent
-          opacity={0.45}
-        />
+      <mesh ref={ringRef} rotation={[-Math.PI / 2, 0, 0]}>
+        <ringGeometry args={[0.45, 0.65, 24]} />
+        <meshStandardMaterial color={color} emissive={color} emissiveIntensity={1.1} side={THREE.DoubleSide} />
       </mesh>
       {!isCurrent && (
-        <mesh ref={beamRef} position={[0, 0.9, 0]}>
-          <cylinderGeometry args={[0.32, 0.44, 1.7, 16, 1, true]} />
+        <mesh ref={beamRef} position={[0, 0.65, 0]}>
+          <cylinderGeometry args={[0.35, 0.48, 1.3, 14, 1, true]} />
           <meshStandardMaterial
-            color="#38bdf8"
-            emissive="#0284c7"
-            emissiveIntensity={0.7}
+            color={color}
+            emissive={color}
+            emissiveIntensity={0.6}
             transparent
             opacity={0.22}
             side={THREE.DoubleSide}
+            depthWrite={false}
           />
         </mesh>
       )}
@@ -116,44 +79,69 @@ interface SceneContentProps {
   map: MapDto;
   activeAbility: CameraAbility;
   unlockedAbilities: CameraAbility[];
-  currentNode: TeleportNode;
-  onSelectNode: (node: TeleportNode) => void;
+  completedAbilities: CameraAbility[];
+  currentNodeIndex: number;
+  onNodeChange: (idx: number, nodeName: string) => void;
   onToggleAbility: (ability: CameraAbility) => void;
-  captureSignal: number;
-  onCaptured: (dataUrl: string, result: DetectionResult) => void;
+  captureTrigger: number;
+  onPhotoCaptured: (dataUrl: string, detection: DetectionResult, nodeName: string) => void;
+  fov: number;
+  joystickInput: { x: number; y: number };
+  collectible: CollectibleItemDto | null;
+  onCollectItem: (item: CollectibleItemDto) => void;
 }
 
 function SceneContent({
   map,
   activeAbility,
   unlockedAbilities,
-  currentNode,
-  onSelectNode,
+  currentNodeIndex,
+  onNodeChange,
   onToggleAbility,
-  captureSignal,
-  onCaptured,
+  captureTrigger,
+  onPhotoCaptured,
+  fov,
+  joystickInput,
+  collectible,
+  onCollectItem,
 }: SceneContentProps) {
-  const { camera, gl } = useThree();
+  const { camera, scene, gl } = useThree();
   const targetRef = useRef<THREE.Group>(null);
-  const occluderRefs = useRef<THREE.Object3D[]>([]);
+  const lastCaptureRef = useRef(0);
+  const [isCapturing, setIsCapturing] = useState(false);
+  const [isMoving, setIsMoving] = useState(false);
+
   const yawRef = useRef(0);
   const pitchRef = useRef(0);
   const isDraggingRef = useRef(false);
   const lastPointerRef = useRef({ x: 0, y: 0 });
-  const prevCaptureRef = useRef(captureSignal);
+  const keysRef = useRef<Record<string, boolean>>({});
 
-  useEffect(() => {
-    camera.position.set(...currentNode.position);
-  }, [currentNode, camera]);
+  const nodes = DEFAULT_NODES;
+  const activeNode = nodes[currentNodeIndex] ?? nodes[0];
+  const part = map.cameraParts[0];
 
+  // Teleport when node changes
   useEffect(() => {
-    if (camera instanceof THREE.PerspectiveCamera) {
-      camera.fov = activeAbility === 2 ? 28 : 65;
-      camera.updateProjectionMatrix();
-    }
-  }, [activeAbility, camera]);
+    camera.position.set(activeNode.position[0], activeNode.position[1], activeNode.position[2]);
+  }, [activeNode, camera]);
 
+  // Apply Zoom + User FOV setting
   useEffect(() => {
+    const persp = camera as THREE.PerspectiveCamera;
+    persp.fov = activeAbility === 2 ? Math.max(24, fov - 38) : fov;
+    persp.updateProjectionMatrix();
+  }, [activeAbility, fov, camera]);
+
+  // Keyboard WASD + Look drag controls
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      keysRef.current[e.code] = true;
+    };
+    const onKeyUp = (e: KeyboardEvent) => {
+      keysRef.current[e.code] = false;
+    };
+
     const dom = gl.domElement;
     const onPointerDown = (e: PointerEvent) => {
       isDraggingRef.current = true;
@@ -164,178 +152,165 @@ function SceneContent({
       const dx = e.clientX - lastPointerRef.current.x;
       const dy = e.clientY - lastPointerRef.current.y;
       lastPointerRef.current = { x: e.clientX, y: e.clientY };
-      yawRef.current -= dx * 0.004;
-      pitchRef.current = Math.max(-1.2, Math.min(1.2, pitchRef.current - dy * 0.004));
+      yawRef.current -= dx * 0.0042;
+      pitchRef.current = THREE.MathUtils.clamp(pitchRef.current - dy * 0.0042, -1.05, 1.05);
     };
     const onPointerUp = () => {
       isDraggingRef.current = false;
     };
 
+    window.addEventListener('keydown', onKeyDown);
+    window.addEventListener('keyup', onKeyUp);
     dom.addEventListener('pointerdown', onPointerDown);
     window.addEventListener('pointermove', onPointerMove);
-    window.removeEventListener('pointerup', onPointerUp);
     window.addEventListener('pointerup', onPointerUp);
+
     return () => {
+      window.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('keyup', onKeyUp);
       dom.removeEventListener('pointerdown', onPointerDown);
       window.removeEventListener('pointermove', onPointerMove);
       window.removeEventListener('pointerup', onPointerUp);
     };
   }, [gl]);
 
-  const part = map.cameraParts[0];
-  const basePartPos: [number, number, number] = part
-    ? [part.targetX, part.targetY, part.targetZ]
-    : [0, 1.5, -5];
+  // Movement + Target animation
+  const forwardVec = useRef(new THREE.Vector3());
+  const rightVec = useRef(new THREE.Vector3());
 
-  useFrame(({ clock }) => {
-    const t = clock.getElapsedTime();
+  useFrame(({ clock }, delta) => {
     camera.rotation.order = 'YXZ';
     camera.rotation.y = yawRef.current;
     camera.rotation.x = pitchRef.current;
 
-    if (targetRef.current) {
-      targetRef.current.rotation.y = t * 0.65;
-      // 5. Harita: Yörüngede hareket eden hedef (Pozlama / Zamanlama mekaniği)
-      if (map.orderIndex === 5) {
-        targetRef.current.position.set(
-          Math.sin(t * 0.85) * 3.6,
-          2.2 + Math.cos(t * 1.2) * 0.85,
-          -6.5 + Math.cos(t * 0.85) * 1.4
-        );
-      } else {
-        targetRef.current.position.set(...basePartPos);
+    // WASD + Mobile Joystick movement
+    const keys = keysRef.current;
+    let moveForward = (keys['KeyW'] || keys['ArrowUp'] ? 1 : 0) - (keys['KeyS'] || keys['ArrowDown'] ? 1 : 0);
+    let moveRight = (keys['KeyD'] || keys['ArrowRight'] ? 1 : 0) - (keys['KeyA'] || keys['ArrowLeft'] ? 1 : 0);
+
+    if (Math.abs(joystickInput.x) > 0.08 || Math.abs(joystickInput.y) > 0.08) {
+      moveRight += joystickInput.x;
+      moveForward += -joystickInput.y;
+    }
+
+    const movingNow = Math.abs(moveForward) > 0.05 || Math.abs(moveRight) > 0.05;
+    if (movingNow !== isMoving) setIsMoving(movingNow);
+
+    if (movingNow) {
+      const speed = 4.6 * delta;
+      forwardVec.current.set(-Math.sin(yawRef.current), 0, -Math.cos(yawRef.current)).normalize();
+      rightVec.current.set(Math.cos(yawRef.current), 0, -Math.sin(yawRef.current)).normalize();
+
+      camera.position.addScaledVector(forwardVec.current, moveForward * speed);
+      camera.position.addScaledVector(rightVec.current, moveRight * speed);
+      camera.position.x = THREE.MathUtils.clamp(camera.position.x, -9.5, 9.5);
+      camera.position.z = THREE.MathUtils.clamp(camera.position.z, -2.5, 9.5);
+      camera.position.y = 1.6;
+    }
+
+    // Target animation for Exposure/Timing maps (9 & 10)
+    if (targetRef.current && part) {
+      const t = clock.getElapsedTime();
+      if (map.orderIndex === 9 || map.orderIndex === 10) {
+        targetRef.current.position.x = part.targetX + Math.sin(t * 1.1) * 3.0;
+        targetRef.current.position.y = part.targetY + Math.cos(t * 1.6) * 0.45;
       }
+      targetRef.current.rotation.y = t * 0.7;
     }
   });
 
+  // Capture photo
   useEffect(() => {
-    if (captureSignal === 0 || captureSignal === prevCaptureRef.current) return;
-    prevCaptureRef.current = captureSignal;
+    if (captureTrigger === 0 || captureTrigger === lastCaptureRef.current) return;
+    lastCaptureRef.current = captureTrigger;
+
     playShutterSound();
+    setIsCapturing(true);
+    const timer = setTimeout(() => setIsCapturing(false), 450);
 
-    const requiredAbilityMet = activeAbility === map.requiredAbility || map.requiredAbility === 1;
-    const result = checkPartInPhoto(camera, targetRef.current, occluderRefs.current, {
-      requiredAbilityMet,
-      requireCenterTiming: map.orderIndex === 5,
-    });
-
+    gl.render(scene, camera);
     const dataUrl = gl.domElement.toDataURL('image/png');
-    onCaptured(dataUrl, result);
-  }, [captureSignal]);
 
-  const isDarkMap = map.orderIndex === 3 && activeAbility !== 3;
-  const isXRay = activeAbility === 4;
-  const nodes = MAP_NODES[map.orderIndex] || MAP_NODES[1];
+    if (!targetRef.current) {
+      onPhotoCaptured(dataUrl, { detected: false, reason: 'Sahne hedefi hazır değil.' }, activeNode.name);
+      return () => clearTimeout(timer);
+    }
 
-  const tablePos: [number, number, number] = [
-    currentNode.position[0] + 1.85,
-    0,
-    currentNode.position[2] - 1.35,
-  ];
+    const result = checkPartInPhoto(
+      camera,
+      targetRef.current,
+      [],
+      {
+        requiredAbilityMet: activeAbility === map.requiredAbility,
+        requireCenterTiming: map.orderIndex === 9 || map.orderIndex === 10,
+      },
+    );
+
+    onPhotoCaptured(dataUrl, result, activeNode.name);
+    return () => clearTimeout(timer);
+  }, [captureTrigger, activeAbility, activeNode.name, camera, gl, map.requiredAbility, onPhotoCaptured, scene]);
+
+  const isDarkMap = map.orderIndex === 5 || map.orderIndex === 6;
+  const isXrayMap = map.orderIndex === 7 || map.orderIndex === 8;
+  const flashActive = activeAbility === 3;
+  const xrayActive = activeAbility === 4;
+
+  // Hide X-Ray target completely when X-Ray is off
+  const showPartMesh = !isXrayMap || xrayActive;
 
   return (
     <>
-      <ambientLight intensity={isDarkMap ? 0.015 : 0.72} />
-      <directionalLight position={[6, 12, 6]} intensity={isDarkMap ? 0.02 : 1.15} />
-      {activeAbility === 3 && (
+      <MapEnvironment
+        orderIndex={map.orderIndex}
+        isDarkMap={isDarkMap}
+        flashActive={flashActive}
+        xrayActive={xrayActive}
+      />
+
+      {flashActive && (
         <pointLight
-          position={[currentNode.position[0], currentNode.position[1] + 0.5, currentNode.position[2]]}
-          intensity={32}
-          distance={28}
-          decay={1.4}
-          color="#fef08a"
+          position={[camera.position.x, camera.position.y + 0.5, camera.position.z]}
+          intensity={14}
+          distance={32}
+          color="#fffbeb"
         />
       )}
 
-      <MapEnvironment orderIndex={map.orderIndex} isDarkMap={isDarkMap} />
+      {/* Teleport nodes */}
+      {nodes.map((node, idx) => (
+        <GlowingTeleportNode
+          key={node.name}
+          node={node}
+          isCurrent={idx === currentNodeIndex}
+          onSelect={() => onNodeChange(idx, node.name)}
+        />
+      ))}
 
+      {/* Nearby 3D Repair Table */}
       <RepairTable
-        position={tablePos}
+        position={[activeNode.position[0] + 1.9, 0, activeNode.position[2] - 1.5]}
         unlockedAbilities={unlockedAbilities}
         activeAbility={activeAbility}
         onToggleAbility={onToggleAbility}
       />
 
-      {/* Engel: 4. Haritada cam/metal gözlem kabini, diğerlerinde cel-shaded duvar */}
-      {map.orderIndex === 4 ? (
+      {/* Hidden Collectible Prop */}
+      {collectible && <CollectibleModel item={collectible} onCollect={onCollectItem} />}
+
+      {/* Target Camera Part */}
+      {part && (
         <group
-          ref={(el) => {
-            if (el) occluderRefs.current = [el];
-          }}
-          position={[0, 1.5, -2]}
+          ref={targetRef}
+          name="camera-part-target"
+          position={[part.targetX, part.targetY, part.targetZ]}
+          visible={showPartMesh}
         >
-          <mesh>
-            <boxGeometry args={[3.4, 2.8, 0.45]} />
-            <meshToonMaterial
-              color="#0d9488"
-              gradientMap={getToonGradientMap()}
-              transparent
-              opacity={isXRay ? 0.14 : 0.72}
-            />
-            <Outlines thickness={0.09} color="#09090b" />
-          </mesh>
-          {[-1.7, 0, 1.7].map((fx, i) => (
-            <mesh key={i} position={[fx, 0, 0]}>
-              <boxGeometry args={[0.14, 2.95, 0.56]} />
-              <meshToonMaterial color="#334155" gradientMap={getToonGradientMap()} />
-              <Outlines thickness={0.07} color="#09090b" />
-            </mesh>
-          ))}
-          {[-1.4, 1.4].map((fy, i) => (
-            <mesh key={i} position={[0, fy, 0]}>
-              <boxGeometry args={[3.55, 0.14, 0.56]} />
-              <meshToonMaterial color="#334155" gradientMap={getToonGradientMap()} />
-              <Outlines thickness={0.07} color="#09090b" />
-            </mesh>
-          ))}
+          <CameraPartModel ability={map.requiredAbility} scale={1.15} />
         </group>
-      ) : (
-        <mesh
-          ref={(el) => {
-            if (el) occluderRefs.current = [el];
-          }}
-          position={[0, 1.5, -2]}
-        >
-          <boxGeometry args={[3.5, 3, 0.55]} />
-          <meshToonMaterial
-            color="#64748b"
-            gradientMap={getToonGradientMap()}
-            transparent={isXRay}
-            opacity={isXRay ? 0.18 : 1}
-          />
-          {!isXRay && <Outlines thickness={0.16} color="#09090b" />}
-        </mesh>
       )}
 
-      {/* Hedef 3D Kamera Parçası + Yumuşak Halo */}
-      <group ref={targetRef} position={basePartPos}>
-        <CameraPartModel
-          ability={(map.orderIndex as CameraAbility) || 1}
-          dimmed={isDarkMap}
-          scale={1.15}
-        />
-        {!isDarkMap && (
-          <mesh>
-            <sphereGeometry args={[0.85, 16, 16]} />
-            <meshBasicMaterial
-              color="#fbbf24"
-              transparent
-              opacity={0.16}
-              blending={THREE.AdditiveBlending}
-              depthWrite={false}
-            />
-          </mesh>
-        )}
-      </group>
-
-      {nodes.map((node) => (
-        <GlowingTeleportNode
-          key={node.name}
-          node={node}
-          isCurrent={node.name === currentNode.name}
-          onSelect={() => onSelectNode(node)}
-        />
-      ))}
+      {/* Held First-Person Polaroid Camera */}
+      <HeldPolaroidCamera isMoving={isMoving} isCapturing={isCapturing} flashActive={flashActive} />
     </>
   );
 }
@@ -344,28 +319,27 @@ interface GameSceneProps {
   map: MapDto;
   activeAbility: CameraAbility;
   unlockedAbilities: CameraAbility[];
-  currentNode: TeleportNode;
-  onSelectNode: (node: TeleportNode) => void;
+  completedAbilities: CameraAbility[];
+  currentNodeIndex: number;
+  onNodeChange: (idx: number, nodeName: string) => void;
   onToggleAbility: (ability: CameraAbility) => void;
-  captureSignal: number;
-  onCaptured: (dataUrl: string, result: DetectionResult) => void;
+  captureTrigger: number;
+  onPhotoCaptured: (dataUrl: string, detection: DetectionResult, nodeName: string) => void;
+  fov: number;
+  joystickInput: { x: number; y: number };
+  collectible: CollectibleItemDto | null;
+  onCollectItem: (item: CollectibleItemDto) => void;
 }
 
 export function GameScene(props: GameSceneProps) {
   return (
-    <div className="relative h-full w-full">
-      <Canvas
-        dpr={[1, 1.5]}
-        gl={{ preserveDrawingBuffer: true, powerPreference: 'high-performance' }}
-        camera={{ position: props.currentNode.position, fov: 65 }}
-        className="h-full w-full"
-      >
-        <SceneContent {...props} />
-      </Canvas>
-      {/* Çizgi Roman Panel Çerçevesi & Hafif Mürekkep Vinyeti */}
-      <div className="pointer-events-none absolute inset-2 z-10 rounded-lg border-4 border-black shadow-[inset_0_0_52px_rgba(0,0,0,0.38)]" />
-    </div>
+    <Canvas
+      shadows
+      gl={{ preserveDrawingBuffer: true, antialias: true }}
+      camera={{ fov: props.fov, near: 0.05, far: 160, position: [0, 1.6, 5] }}
+      className="h-full w-full touch-none select-none"
+    >
+      <SceneContent {...props} />
+    </Canvas>
   );
 }
-
-export { MAP_NODES };

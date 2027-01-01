@@ -9,4 +9,6 @@ public interface IProgressService
     Task LogPhotoAsync(string userId, LogPhotoRequest request, CancellationToken ct = default);
     Task<List<LeaderboardEntryDto>> GetLeaderboardAsync(CancellationToken ct = default);
     Task ResetProgressAsync(string userId, CancellationToken ct = default);
+    Task<List<CollectibleItemDto>> GetCollectiblesAsync(string userId, CancellationToken ct = default);
+    Task<CollectibleItemDto> CollectItemAsync(string userId, int collectibleId, CancellationToken ct = default);
 }
