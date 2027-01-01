@@ -229,108 +229,23 @@ export function playFootstepSound() {
   osc.stop(now + 0.09);
 }
 
+let shutterAudio: HTMLAudioElement | null = null;
+let shutterStopTimer: number | null = null;
+
 export function playShutterSound() {
-  if (!sfxEnabled) return;
-  const ctx = getCtx();
-  if (!ctx) return;
-
-  const now = ctx.currentTime;
-
-  // 1. Crisp double shutter click + plastic body thump
-  [0, 0.028].forEach((offset, idx) => {
-    const clickLen = Math.floor(ctx.sampleRate * 0.022);
-    const buf = ctx.createBuffer(1, clickLen, ctx.sampleRate);
-    const d = buf.getChannelData(0);
-    for (let i = 0; i < clickLen; i++) {
-      d[i] = (Math.random() * 2 - 1) * Math.exp(-i / (clickLen * 0.18));
-    }
-    const src = ctx.createBufferSource();
-    src.buffer = buf;
-    const hp = ctx.createBiquadFilter();
-    hp.type = 'highpass';
-    hp.frequency.setValueAtTime(idx === 0 ? 1800 : 2600, now + offset);
-    const g = ctx.createGain();
-    g.gain.setValueAtTime((idx === 0 ? 0.55 : 0.4) * sfxVolume, now + offset);
-    src.connect(hp);
-    hp.connect(g);
-    g.connect(ctx.destination);
-    src.start(now + offset);
-  });
-
-  // Low plastic thump
-  const thump = ctx.createOscillator();
-  const thumpGain = ctx.createGain();
-  thump.type = 'sine';
-  thump.frequency.setValueAtTime(190, now);
-  thump.frequency.exponentialRampToValueAtTime(65, now + 0.045);
-  thumpGain.gain.setValueAtTime(0.35 * sfxVolume, now);
-  thumpGain.gain.exponentialRampToValueAtTime(0.001, now + 0.05);
-  thump.connect(thumpGain);
-  thumpGain.connect(ctx.destination);
-  thump.start(now);
-  thump.stop(now + 0.055);
-
-  // 2. Realistic Polaroid gear-whir + paper slide (0.06s .. 0.46s)
-  const wStart = now + 0.06;
-  const wDur = 0.4;
-
-  // Spinning plastic gear carrier + flutter LFO
-  const gearOsc = ctx.createOscillator();
-  const lfo = ctx.createOscillator();
-  const lfoGain = ctx.createGain();
-  const gearFilter = ctx.createBiquadFilter();
-  const gearGain = ctx.createGain();
-
-  gearOsc.type = 'triangle';
-  gearOsc.frequency.setValueAtTime(520, wStart);
-  gearOsc.frequency.linearRampToValueAtTime(640, wStart + 0.12);
-  gearOsc.frequency.linearRampToValueAtTime(480, wStart + wDur);
-
-  lfo.type = 'sine';
-  lfo.frequency.setValueAtTime(34, wStart); // rapid gear teeth chatter
-  lfoGain.gain.setValueAtTime(95, wStart);
-  lfo.connect(lfoGain);
-  lfoGain.connect(gearOsc.frequency);
-
-  gearFilter.type = 'bandpass';
-  gearFilter.frequency.setValueAtTime(1150, wStart);
-  gearFilter.Q.value = 1.4;
-
-  gearGain.gain.setValueAtTime(0.001, wStart);
-  gearGain.gain.linearRampToValueAtTime(0.16 * sfxVolume, wStart + 0.03);
-  gearGain.gain.setValueAtTime(0.15 * sfxVolume, wStart + wDur - 0.06);
-  gearGain.gain.exponentialRampToValueAtTime(0.001, wStart + wDur);
-
-  gearOsc.connect(gearFilter);
-  gearFilter.connect(gearGain);
-  gearGain.connect(ctx.destination);
-  gearOsc.start(wStart);
-  lfo.start(wStart);
-  gearOsc.stop(wStart + wDur + 0.02);
-  lfo.stop(wStart + wDur + 0.02);
-
-  // Paper film slide hiss
-  const slideLen = Math.floor(ctx.sampleRate * wDur);
-  const slideBuf = ctx.createBuffer(1, slideLen, ctx.sampleRate);
-  const sData = slideBuf.getChannelData(0);
-  for (let i = 0; i < slideLen; i++) {
-    sData[i] = Math.random() * 2 - 1;
+  if (!sfxEnabled || typeof window === 'undefined') return;
+  if (!shutterAudio) {
+    shutterAudio = new Audio('/shutter.mp3');
   }
-  const slideSrc = ctx.createBufferSource();
-  slideSrc.buffer = slideBuf;
-  const slideFilter = ctx.createBiquadFilter();
-  slideFilter.type = 'bandpass';
-  slideFilter.frequency.setValueAtTime(3200, wStart);
-  slideFilter.Q.value = 1.8;
-  const slideGain = ctx.createGain();
-  slideGain.gain.setValueAtTime(0.001, wStart);
-  slideGain.gain.linearRampToValueAtTime(0.11 * sfxVolume, wStart + 0.05);
-  slideGain.gain.exponentialRampToValueAtTime(0.001, wStart + wDur);
-
-  slideSrc.connect(slideFilter);
-  slideFilter.connect(slideGain);
-  slideGain.connect(ctx.destination);
-  slideSrc.start(wStart);
+  if (shutterStopTimer !== null) {
+    window.clearTimeout(shutterStopTimer);
+  }
+  shutterAudio.currentTime = 0;
+  shutterAudio.volume = Math.min(1, Math.max(0, sfxVolume));
+  shutterAudio.play().catch(() => {});
+  shutterStopTimer = window.setTimeout(() => {
+    shutterAudio?.pause();
+  }, 850);
 }
 
 export function playEquipSound(isEquipping: boolean) {
