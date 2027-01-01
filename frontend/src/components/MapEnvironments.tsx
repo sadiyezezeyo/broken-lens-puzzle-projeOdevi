@@ -729,15 +729,95 @@ function Map10CosmicObservatory() {
   );
 }
 
+/** High surrounding mountain peaks + village dirt path with wooden fence posts & lanterns */
+function ValleyMountainsAndPath({
+  mountainColor = '#334155',
+  pathColor = '#78624a',
+  showPath = true,
+}: {
+  mountainColor?: string;
+  pathColor?: string;
+  showPath?: boolean;
+}) {
+  const peaks = useMemo(
+    () =>
+      Array.from({ length: 18 }, (_, i) => {
+        const a = (i / 18) * Math.PI * 2;
+        const r = 30 + (i % 3) * 5;
+        const h = 14 + (i % 4) * 4.5;
+        return { x: Math.cos(a) * r, z: Math.sin(a) * r - 4, h, w: 7 + (i % 3) * 2.5, rot: i * 0.6 };
+      }),
+    [],
+  );
+
+  const lanterns: [number, number][] = [
+    [-2.4, 3.5], [2.4, 0.5], [-2.4, -2.5], [2.4, -5.5],
+  ];
+
+  return (
+    <group>
+      {/* High mountain ring */}
+      {peaks.map((p, i) => (
+        <mesh key={i} position={[p.x, p.h * 0.42, p.z]} rotation={[0, p.rot, 0]} castShadow receiveShadow>
+          <coneGeometry args={[p.w, p.h, 6]} />
+          <meshStandardMaterial color={mountainColor} roughness={0.92} flatShading />
+        </mesh>
+      ))}
+
+      {showPath && (
+        <group>
+          {/* Winding dirt/cobble village path */}
+          <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.01, -1]}>
+            <planeGeometry args={[3.6, 26]} />
+            <meshStandardMaterial color={pathColor} roughness={0.95} flatShading />
+          </mesh>
+          {/* Wooden fence & glowing lanterns along the path */}
+          {lanterns.map(([lx, lz], i) => (
+            <group key={i} position={[lx, 0, lz]}>
+              <mesh position={[0, 0.9, 0]} castShadow>
+                <cylinderGeometry args={[0.07, 0.1, 1.8, 6]} />
+                <meshStandardMaterial color="#5c4033" flatShading />
+              </mesh>
+              <mesh position={[0, 1.85, 0]}>
+                <dodecahedronGeometry args={[0.18, 0]} />
+                <meshStandardMaterial color="#fde047" emissive="#f59e0b" emissiveIntensity={1.8} toneMapped={false} />
+              </mesh>
+              <pointLight position={[0, 1.85, 0]} color="#fde047" intensity={1.1} distance={6} />
+            </group>
+          ))}
+        </group>
+      )}
+    </group>
+  );
+}
+
 export function MapEnvironment({ orderIndex, isDarkMap, flashActive, xrayActive }: MapEnvironmentProps) {
   const ambientIntensity = isDarkMap ? (flashActive ? 1.15 : 0.16) : 0.65;
   const dirIntensity = isDarkMap ? (flashActive ? 1.5 : 0.2) : 1.05;
+
+  const mountainColors: Record<number, string> = {
+    1: '#312047',
+    2: '#1b4332',
+    3: '#1e163d',
+    4: '#1e3a2f',
+    5: '#24173d',
+    6: '#1e293b',
+    7: '#0f172a',
+    8: '#7c2d12',
+    9: '#134e4a',
+    10: '#1b1042',
+  };
 
   return (
     <>
       <ambientLight intensity={ambientIntensity} color={isDarkMap ? '#c4b5fd' : '#e0f2fe'} />
       <directionalLight position={[12, 18, 10]} intensity={dirIntensity} castShadow color="#fef9c3" />
       <hemisphereLight args={['#a5b4fc', '#1e1b4b', isDarkMap ? 0.22 : 0.45]} />
+
+      <ValleyMountainsAndPath
+        mountainColor={mountainColors[orderIndex] ?? '#334155'}
+        showPath={orderIndex !== 7 && orderIndex !== 10}
+      />
 
       {orderIndex === 1 && <Map1CrystalCavern />}
       {orderIndex === 2 && <Map2MushroomSwamp />}

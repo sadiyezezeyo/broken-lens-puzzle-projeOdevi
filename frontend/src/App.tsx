@@ -161,6 +161,10 @@ export default function App() {
       setToken(res.token);
       setUserEmail(res.email);
       setMenuView('home');
+      if (authMode === 'register' || !localStorage.getItem('cp_seen_intro')) {
+        localStorage.setItem('cp_seen_intro', '1');
+        setStoryMode('intro');
+      }
     } catch {
       setAuthError('İşlem başarısız. E-posta veya şifre kurallarını kontrol et.');
     }
@@ -199,7 +203,8 @@ export default function App() {
     try {
       await resetProgress();
       await loadData();
-      if (maps.length > 0) startMap(maps[0]);
+      setSelectedMap(null);
+      setStoryMode('intro');
     } catch {
       alert('İlerleme sıfırlanırken bir hata oluştu.');
     }
@@ -451,7 +456,13 @@ export default function App() {
         {storyMode && (
           <ComicStoryModal
             mode={storyMode}
-            onFinish={() => setStoryMode(null)}
+            onFinish={() => {
+              const wasIntro = storyMode === 'intro';
+              setStoryMode(null);
+              if (wasIntro && maps.length > 0) {
+                startMap(maps[0]);
+              }
+            }}
             onResetGame={async () => {
               setStoryMode(null);
               await handleNewGame();
