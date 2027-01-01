@@ -145,27 +145,22 @@ export function HudOverlay({
       </div>
 
       {/* Bottom Controls: Mobile/Touch Joystick (left) + Abilities & Shutter (center) */}
-      <div className="flex items-end justify-between gap-2 pb-1">
-        <div
-          className={`pointer-events-auto ${
-            typeof window !== 'undefined' && ('ontouchstart' in window || navigator.maxTouchPoints > 0)
-              ? 'block'
-              : 'lg:hidden'
-          }`}
-        >
-          <MobileJoystick onChange={onJoystickChange} scale={hudScale} />
-        </div>
-        <div
-          className={`text-[11px] text-slate-300/80 ${
-            typeof window !== 'undefined' && ('ontouchstart' in window || navigator.maxTouchPoints > 0)
-              ? 'hidden'
-              : 'hidden lg:block'
-          }`}
-        >
-          <span className="rounded-lg border border-white/10 bg-slate-900/65 px-2.5 py-1 backdrop-blur-sm">
-            WASD: Yürü · Sürükle: Etrafa Bak
-          </span>
-        </div>
+      {(() => {
+        const isTouch =
+          typeof window !== 'undefined' &&
+          (window.matchMedia?.('(pointer: coarse)').matches ||
+            'ontouchstart' in window ||
+            navigator.maxTouchPoints > 0);
+        return (
+          <div className="flex items-end justify-between gap-2 pb-1">
+            <div className={`pointer-events-auto ${isTouch ? 'block' : 'lg:hidden'}`}>
+              <MobileJoystick onChange={onJoystickChange} scale={hudScale} />
+            </div>
+            <div className={`text-[11px] text-slate-300/80 ${isTouch ? 'hidden' : 'hidden lg:block'}`}>
+              <span className="rounded-lg border border-white/10 bg-slate-900/65 px-2.5 py-1 backdrop-blur-sm">
+                WASD: Yürü · Sürükle: Etrafa Bak
+              </span>
+            </div>
 
         <div
           style={{ transform: `scale(${hudScale})`, transformOrigin: 'bottom center' }}
@@ -203,8 +198,10 @@ export function HudOverlay({
           </button>
         </div>
 
-        <div className="hidden w-24 sm:block" />
-      </div>
+            <div className="hidden w-24 lg:block" />
+          </div>
+        );
+      })()}
     </div>
   );
 }
