@@ -40,3 +40,13 @@ Bu dosya, **Broken Lens Puzzle** projesinin Antigravity IDE üzerinde geliştiri
 - **Manuel Müdahale:**
   - `frontend/public/comic/` klasöründeki eksik giriş görselleri (`intro-1.jpg`, `intro-2.jpg`, `intro-4.jpg`) üretilip yerleştirildi.
   - `frontend/src/index.css` ve `App.tsx` içindeki `overflow: hidden` / `touch-action: none` kilitleri kaldırılarak masaüstü ve mobilde menü sayfalarının kaydırılabilmesi sağlandı.
+
+### 5. 10 Atmosferik Dünya, Elde Polaroid Kamera, Köyler, Koleksiyonlar ve Mobil İyileştirmeler
+- **Prompt:**
+  > 10 farklı atmosferik low-poly 3D harita, kilitli Dünya Haritası ekranı, her haritada gizli farklı 3D koleksiyon eşyaları ve Koleksiyon Çantası, elde sallanan eski Polaroid kamera, köy evleri ile yürüyen/sohbet eden köylüler, şehirde uzaktan geçen arabalar, her haritaya özel müzik, yürüme/su/gerçek Polaroid deklanşör sesi, Ayarlar menüsü (müzik, SFX, FOV, buton boyutu) ve mobil yatay joystick/döndürme düzeltmelerini uygula.
+- **Üretilen Çıktı Özeti:** `CollectibleItem` / `UserCollectible` varlıkları ve `AddCollectiblesAndTenMaps` migration'ı, `HeldPolaroidCamera.tsx`, `VillageAndNpcs.tsx`, `WorldMapScreen.tsx`, `SettingsModal.tsx`, `CollectiblesModal.tsx`, `MobileJoystick.tsx` ve `Bloom` post-processing eklendi.
+- **Manuel Müdahale:**
+  - `AuthDtos.cs` içindeki `record` parametrelerinde `[property: ...]` yerine doğrudan `[Required]` kullanılarak ASP.NET Core doğrulama hatası giderildi.
+  - `frontend/vercel.json` eklenerek Vercel üretim derleme ve SPA yönlendirme ayarları sabitlendi.
+  - Gerçek Polaroid ses dosyası (`shutter.mp3`) ve masaüstü/mobil ekran görüntüleri (`assets/`) manuel olarak doğrulandı.
+
